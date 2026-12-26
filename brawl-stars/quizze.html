@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Квизы — Brawl Stars Fan Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Используем существующую базу персонажей -->
+    <script src="data/characters.js" defer></script>
+
+    <!-- База квизов -->
+    <script src="data/quizze.js" defer></script>
+
+    <!-- Логика квизов -->
+    <script src="scripts/quizze.js" defer></script>
+</head>
+
+<body>
+
+    <!-- ШАПКА -->
+    <header class="header">
+        <div class="container header-content">
+
+            <a href="index.html" class="logo">
+                <span class="logo-icon">★</span>
+                BRAWL<span>STARS</span>
+            </a>
+
+            <nav class="navigation">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="characters.html" class="nav-link">Персонажи</a>
+                <a href="quizze.html" class="nav-link active">Квизы</a>
+            </nav>
+
+            <a href="characters.html" class="header-button">
+                Бойцы
+            </a>
+
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- ГЛАВНЫЙ ЭКРАН -->
+        <section class="quizzes-hero">
+            <div class="container">
+
+                <div class="quizzes-hero-content">
+
+                    <div class="quiz-label">
+                        ★ BRAWL STARS CHALLENGE
+                    </div>
+
+                    <h1>
+                        ПРОВЕРЬ СЕБЯ
+                        <span>В МИРЕ BRAWL STARS!</span>
+                    </h1>
+
+                    <p>
+                        Насколько хорошо ты знаешь Brawl Stars?
+                        Или на какого бойца ты похож?
+                        Выбирай один из квизов и узнай результат!
+                    </p>
+
+                    <div class="quiz-hero-stats">
+                        <div>
+                            <strong>02</strong>
+                            <span>КВИЗА</span>
+                        </div>
+
+                        <div>
+                            <strong>10</strong>
+                            <span>ПЕРСОНАЖЕЙ</span>
+                        </div>
+
+                        <div>
+                            <strong>∞</strong>
+                            <span>ПОПЫТОК</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ВЫБОР КВИЗА -->
+        <section class="quiz-selection" id="quizSelection">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-subtitle">
+                        ВРЕМЯ ПРОВЕРИТЬ СВОИ ЗНАНИЯ
+                    </span>
+
+                    <h2>
+                        ВЫБЕРИ СВОЙ <span>КВИЗ</span>
+                    </h2>
+
+                    <p>
+                        На данный момент доступны две викторины.
+                        Каждая предлагает свой способ познакомиться
+                        с миром Brawl Stars.
+                    </p>
+                </div>
+
+
+                <div class="quiz-cards">
+
+                    <!-- ПЕРВЫЙ КВИЗ -->
+                    <article class="quiz-choice-card universe-card">
+
+                        <div class="quiz-choice-top">
+                            <span class="quiz-number">01</span>
+                            <span class="quiz-type">ТЕСТ НА ЗНАНИЯ</span>
+                        </div>
+
+                        <div class="quiz-choice-icon">
+                            🌎
+                        </div>
+
+                        <h3>ЗНАТОК ВСЕЛЕННОЙ</h3>
+
+                        <p>
+                            Вопросы о персонажах, способностях,
+                            разработчиках и игровых режимах.
+                            Проверь, насколько хорошо ты знаешь Brawl Stars!
+                        </p>
+
+                        <div class="quiz-choice-info">
+                            <span>📝 10 вопросов</span>
+                            <span>🏆 Есть баллы</span>
+                        </div>
+
+                        <button
+                            class="button button-yellow quiz-start-button"
+                            type="button"
+                            data-start-quiz="universe"
+                        >
+                            НАЧАТЬ ТЕСТ →
+                        </button>
+
+                    </article>
+
+
+                    <!-- ВТОРОЙ КВИЗ -->
+                    <article class="quiz-choice-card personality-card">
+
+                        <div class="quiz-choice-top">
+                            <span class="quiz-number">02</span>
+                            <span class="quiz-type">ТЕСТ НА ХАРАКТЕР</span>
+                        </div>
+
+                        <div class="quiz-choice-icon">
+                            👾
+                        </div>
+
+                        <h3>КТО ТЫ ИЗ БОЙЦОВ?</h3>
+
+                        <p>
+                            Отвечай на вопросы о своих предпочтениях
+                            и стиле игры. В конце ты получишь карточку
+                            персонажа, который тебе подходит!
+                        </p>
+
+                        <div class="quiz-choice-info">
+                            <span>🧠 7 вопросов</span>
+                            <span>👑 10 результатов</span>
+                        </div>
+
+                        <button
+                            class="button button-yellow quiz-start-button"
+                            type="button"
+                            data-start-quiz="personality"
+                        >
+                            УЗНАТЬ СВОЕГО БОЙЦА →
+                        </button>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ОБЛАСТЬ ПРОХОЖДЕНИЯ КВИЗА -->
+        <section class="quiz-play-section" id="quizPlay" hidden>
+
+            <div class="container">
+
+                <div class="quiz-panel">
+
+                    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+                    <div class="quiz-panel-top">
+
+                        <div>
+                            <span class="section-subtitle" id="quizCategory">
+                                BRAWL STARS
+                            </span>
+
+                            <h2 id="quizTitle">
+                                Название теста
+                            </h2>
+                        </div>
+
+                        <button
+                            class="quiz-exit-button"
+                            type="button"
+                            id="exitQuiz"
+                        >
+                            ✕ ВЫЙТИ
+                        </button>
+
+                    </div>
+
+
+                    <!-- ПРОГРЕСС -->
+                    <div class="quiz-progress-info">
+
+                        <span id="quizProgressText">
+                            Вопрос 1 из 10
+                        </span>
+
+                        <span id="quizProgressPercent">
+                            10%
+                        </span>
+
+                    </div>
+
+                    <div
+                        class="quiz-progress-track"
+                        role="progressbar"
+                        aria-label="Прогресс прохождения квиза"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                        id="quizProgress"
+                    >
+                        <div
+                            class="quiz-progress-fill"
+                            id="quizProgressFill"
+                        ></div>
+                    </div>
+
+
+                    <!-- ВОПРОС -->
+                    <div class="quiz-question-area">
+
+                        <div class="quiz-question-number" id="questionNumber">
+                            ВОПРОС №1
+                        </div>
+
+                        <h3 id="questionText">
+                            Здесь будет вопрос
+                        </h3>
+
+                        <div
+                            class="quiz-answers"
+                            id="quizAnswers"
+                        >
+                            <!-- Варианты создаются JavaScript -->
+                        </div>
+
+                        <!-- ОБЪЯСНЕНИЕ ОТВЕТА -->
+                        <div
+                            class="quiz-feedback"
+                            id="quizFeedback"
+                            hidden
+                            aria-live="polite"
+                        >
+                        </div>
+
+                    </div>
+
+
+                    <!-- КНОПКА ДАЛЕЕ -->
+                    <div class="quiz-controls">
+
+                        <span id="quizScore">
+                            Ответь на вопрос!
+                        </span>
+
+                        <button
+                            class="button button-yellow quiz-next-button"
+                            type="button"
+                            id="nextQuestion"
+                            disabled
+                        >
+                            ДАЛЕЕ →
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- РЕЗУЛЬТАТ -->
+        <section class="quiz-result-section" id="quizResult" hidden>
+
+            <div class="container">
+
+                <div class="quiz-result-panel">
+
+                    <div class="result-trophy" id="resultIcon">
+                        🏆
+                    </div>
+
+                    <span class="section-subtitle" id="resultEyebrow">
+                        ТЕСТ ЗАВЕРШЁН
+                    </span>
+
+                    <h2 id="resultTitle">
+                        ТВОЙ РЕЗУЛЬТАТ
+                    </h2>
+
+                    <div id="resultContent">
+                        <!-- Результат создаётся JavaScript -->
+                    </div>
+
+                    <div class="result-buttons">
+
+                        <button
+                            class="button button-yellow"
+                            type="button"
+                            id="retryQuiz"
+                        >
+                            ↻ ПРОЙТИ ЕЩЁ РАЗ
+                        </button>
+
+                        <button
+                            class="button button-outline"
+                            type="button"
+                            id="backToQuizzes"
+                        >
+                            К ВЫБОРУ КВИЗОВ
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ДОПОЛНИТЕЛЬНЫЙ БЛОК -->
+        <section class="quiz-bottom-section">
+
+            <div class="container">
+
+                <div class="quiz-bottom-card">
+
+                    <div>
+                        <span class="section-subtitle">
+                            ХОЧЕШЬ УЗНАТЬ БОЛЬШЕ?
+                        </span>
+
+                        <h2>
+                            ИЗУЧИ ВСЕХ <span>БОЙЦОВ!</span>
+                        </h2>
+
+                        <p>
+                            Посмотри характеристики, способности
+                            и описания персонажей в нашем каталоге.
+                        </p>
+                    </div>
+
+                    <a href="characters.html" class="button button-yellow">
+                        К ПЕРСОНАЖАМ →
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="container">
+
+            <div class="footer-top">
+
+                <a href="index.html" class="logo">
+                    <span class="logo-icon">★</span>
+                    BRAWL<span>STARS</span>
+                </a>
+
+                <div class="footer-links">
+                    <a href="index.html">Главная</a>
+                    <a href="characters.html">Персонажи</a>
+                    <a href="quizze.html">Квизы</a>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+
+                <p>© 2026 Brawl Stars Fan Portal</p>
+
+                <p>
+                    Неофициальный фанатский проект.
+                    Не связан с компанией Supercell.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Персонажи — Brawl Stars Fan Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Данные персонажей -->
+    <script src="data/characters.js" defer></script>
+
+    <!-- Логика страницы -->
+    <script src="scripts/characters.js" defer></script>
+</head>
+
+<body>
+
+    <!-- ШАПКА -->
+    <header class="header">
+        <div class="container header-content">
+
+            <a href="index.html" class="logo">
+                <span class="logo-icon">★</span>
+                BRAWL<span>STARS</span>
+            </a>
+
+            <nav class="navigation">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="characters.html" class="nav-link active">Персонажи</a>
+                <a href="quizze.html" class="nav-link">Квиз</a>
+            </nav>
+
+            <a href="quizze.html" class="header-button">
+                Пройти квиз
+            </a>
+
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- ЗАГОЛОВОК СТРАНИЦЫ -->
+        <section class="characters-hero">
+            <div class="container">
+
+                <div class="characters-hero-content">
+
+                    <div class="characters-label">
+                        ★ КАТАЛОГ БОЙЦОВ
+                    </div>
+
+                    <h1>
+                        ВЫБИРАЙ СВОЕГО
+                        <span>БОЙЦА!</span>
+                    </h1>
+
+                    <p>
+                        Познакомься с персонажами Brawl Stars!
+                        Узнай их способности, особенности
+                        и стиль игры.
+                    </p>
+
+                    <div class="characters-hero-stats">
+                        <div>
+                            <strong id="heroBrawlerCount">10</strong>
+                            <span>ПЕРСОНАЖЕЙ</span>
+                        </div>
+
+                        <div>
+                            <strong>10</strong>
+                            <span>НАШ КАТАЛОГ</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- КАТАЛОГ -->
+        <section class="characters-section">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <span class="section-subtitle">
+                        ЗНАКОМСТВО С БОЙЦАМИ
+                    </span>
+
+                    <h2>
+                        ВСЕ <span>ПЕРСОНАЖИ</span>
+                    </h2>
+
+                    <p>
+                        Выбери любого бойца, чтобы посмотреть
+                        его описание и способности.
+                    </p>
+                </div>
+
+
+                <!-- ПОИСК И ФИЛЬТРЫ -->
+                <div class="characters-toolbar">
+
+                    <div class="character-search">
+                        <span class="search-icon">⌕</span>
+
+                        <input
+                            type="text"
+                            id="brawlerSearch"
+                            placeholder="Найти персонажа..."
+                            autocomplete="off"
+                        >
+                    </div>
+
+
+                    <div class="character-filter">
+
+                        <select id="roleFilter" aria-label="Фильтр по стилю игры">
+
+                            <option value="all">Все категории</option>
+
+                            <option value="thrower">Метатели</option>
+
+                            <option value="tank">Танки</option>
+
+                            <option value="marksman">Дальний бой</option>
+
+                            <option value="controller">Контроль</option>
+
+                            <option value="fighter">Ближний бой и бойцы</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <button
+                        class="character-reset"
+                        id="resetFilters"
+                        type="button"
+                    >
+                        Сбросить
+                    </button>
+
+                </div>
+
+
+                <!-- РЕЗУЛЬТАТЫ -->
+                <div class="characters-results">
+
+                    Найдено персонажей:
+                    <strong id="resultsCount">10</strong>
+
+                </div>
+
+
+                <!-- КАРТОЧКИ -->
+                <div
+                    class="brawlers-grid"
+                    id="charactersGrid"
+                >
+
+                    <!-- Карточки создаются через JavaScript -->
+
+                </div>
+
+
+                <!-- ЕСЛИ НИЧЕГО НЕ НАЙДЕНО -->
+                <div
+                    class="characters-empty"
+                    id="emptyMessage"
+                    hidden
+                >
+                    <div>🔎</div>
+
+                    <h3>Персонажи не найдены</h3>
+
+                    <p>
+                        Попробуй изменить поисковый запрос
+                        или выбрать другую категорию.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="button button-yellow"
+                        id="emptyReset"
+                    >
+                        Сбросить фильтры
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ПЕРЕХОД К КВИЗУ -->
+        <section class="characters-quiz">
+            <div class="container">
+
+                <div class="characters-quiz-content">
+
+                    <div>
+                        <span class="section-subtitle">
+                            ПРОВЕРЬ СЕБЯ
+                        </span>
+
+                        <h2>
+                            ТЫ ХОРОШО ЗНАЕШЬ
+                            <span>BRAWL STARS?</span>
+                        </h2>
+
+                        <p>
+                            Теперь, когда ты познакомился
+                            с бойцами, попробуй пройти
+                            нашу викторину!
+                        </p>
+                    </div>
+
+                    <a href="quizze.html" class="button button-yellow">
+                        Пройти квиз →
+                    </a>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- МОДАЛЬНОЕ ОКНО ПЕРСОНАЖА -->
+    <div
+        class="brawler-modal"
+        id="brawlerModal"
+        hidden
+        aria-hidden="true"
+    >
+
+        <div
+            class="brawler-modal-backdrop"
+            data-close-modal
+        ></div>
+
+        <section
+            class="brawler-modal-window"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modalName"
+        >
+
+            <button
+                class="brawler-modal-close"
+                id="closeModal"
+                type="button"
+                aria-label="Закрыть"
+            >
+                ×
+            </button>
+
+            <div
+                class="brawler-modal-content"
+                id="modalContent"
+            ></div>
+
+        </section>
+
+    </div>
+
+
+    <!-- ПОДВАЛ -->
+    <footer class="footer">
+
+        <div class="container">
+
+            <div class="footer-top">
+
+                <a href="index.html" class="logo">
+                    <span class="logo-icon">★</span>
+                    BRAWL<span>STARS</span>
+                </a>
+
+                <div class="footer-links">
+                    <a href="index.html">Главная</a>
+                    <a href="characters.html">Персонажи</a>
+                    <a href="quizze.html">Квиз</a>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+
+                <p>© 2026 Brawl Stars Fan Portal</p>
+
+                <p>
+                    Неофициальный фанатский проект.
+                    Не связан с компанией Supercell.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+</html>

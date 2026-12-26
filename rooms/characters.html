@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Персонажи — ROOMS</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ШАПКА -->
+    <header class="header">
+
+        <div class="logo">ROOMS</div>
+
+        <nav class="navigation">
+            <a href="index.html">Главная</a>
+            <a href="characters.html" class="active">Персонажи</a>
+            <a href="quizze.html">Квиз</a>
+        </nav>
+
+    </header>
+
+
+    <main class="characters-page">
+
+        <!-- ЗАГОЛОВОК -->
+        <section class="characters-intro">
+
+            <p class="subtitle">THE ENTITIES</p>
+
+            <h1>ПЕРСОНАЖИ ROOMS</h1>
+
+            <p>
+                Познакомься с существами, обитающими
+                в загадочном мире Rooms.
+            </p>
+
+        </section>
+
+
+        <!-- КАРТОЧКИ ПЕРСОНАЖЕЙ -->
+        <section class="characters-list" id="characters-list">
+
+            <!-- Карточки создаются через JavaScript -->
+
+        </section>
+
+
+        <!-- А-60 -->
+        <section class="entity-section" id="a60-section">
+
+            <div class="entity-heading">
+                <p class="subtitle">ENTITY A-60</p>
+                <h2>А-60</h2>
+                <p>
+                    Основное изображение и галерея лиц персонажа.
+                </p>
+            </div>
+
+            <div class="entity-main-image">
+
+                <img
+                    src="images/characters/a_60.png"
+                    alt="А-60"
+                    class="a60-main-image"
+                >
+
+            </div>
+
+            <h3 class="gallery-title">ЛИЦА А-60</h3>
+
+            <div class="faces-gallery" id="a60-faces">
+
+                <!-- Галерея создаётся через JavaScript -->
+
+            </div>
+
+        </section>
+
+
+        <!-- А-200 -->
+        <section class="entity-section a200-section" id="a200-section">
+
+            <div class="entity-heading">
+
+                <p class="subtitle">ENTITY A-200</p>
+
+                <h2>А-200</h2>
+
+                <p>
+                    Наблюдай за постоянно меняющимися лицами А-200.
+                </p>
+
+            </div>
+
+
+            <!-- АНИМАЦИЯ А-200 -->
+            <div class="a200-animation-container">
+
+                <div class="a200-animation-frame">
+
+                    <img
+                        id="a200-animation"
+                        src="images/characters/A200-faces/face7.png"
+                        alt="Анимация лиц А-200"
+                    >
+
+                </div>
+
+                <p class="animation-caption">
+                    АВТОМАТИЧЕСКАЯ СМЕНА ЛИЦ
+                </p>
+
+            </div>
+
+
+            <!-- ГАЛЕРЕЯ А-200 -->
+            <h3 class="gallery-title">ВСЕ ЛИЦА А-200</h3>
+
+            <div class="faces-gallery" id="a200-faces">
+
+                <!-- Галерея создаётся через JavaScript -->
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ПОДВАЛ -->
+    <footer class="footer">
+
+        <p>ROOMS FAN PORTAL © 2026</p>
+
+        <p>
+            Фанатский проект, посвящённый игре Roblox Rooms.
+        </p>
+
+    </footer>
+
+
+    <!-- СНАЧАЛА ДАННЫЕ -->
+    <script src="data/characters.js"></script>
+
+    <!-- ЗАТЕМ ЛОГИКА -->
+    <script src="scripts/characters.js"></script>
+
+</body>
+
+</html>

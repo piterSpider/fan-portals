@@ -1,0 +1,553 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Квизы | Rick and Morty</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080d16;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #101b28;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #304451;
+        }
+
+        .logo {
+            color: #75ed61;
+            font-size: 25px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .back-button {
+            color: white;
+            text-decoration: none;
+            border: 1px solid #75ed61;
+            padding: 11px 20px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .back-button:hover {
+            background: #75ed61;
+            color: #08100a;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 55px 20px 35px;
+        }
+
+        .hero h1 {
+            color: #75ed61;
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: #aebbc5;
+            font-size: 17px;
+        }
+
+        .quiz-list {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 15px 20px 60px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .quiz-card {
+            background: #132231;
+            border: 1px solid #304451;
+            border-radius: 16px;
+            overflow: hidden;
+            transition: 0.25s;
+        }
+
+        .quiz-card:hover {
+            transform: translateY(-6px);
+            border-color: #75ed61;
+            box-shadow: 0 8px 25px #75ed6120;
+        }
+
+        .quiz-banner {
+            height: 220px;
+            background: #1b3540;
+            overflow: hidden;
+        }
+
+        .quiz-banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .quiz-card-content {
+            padding: 23px;
+        }
+
+        .quiz-card h2 {
+            color: #75ed61;
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+
+        .quiz-card p {
+            color: #bdc9d2;
+            line-height: 1.6;
+            min-height: 70px;
+            margin-bottom: 20px;
+        }
+
+        .quiz-details {
+            color: #93a9b7;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .start-button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            background: #75ed61;
+            color: #08100a;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .start-button:hover {
+            background: #a0ff8e;
+            transform: scale(1.02);
+        }
+
+        /* Область прохождения теста */
+
+        #quizArea {
+            display: none;
+            max-width: 850px;
+            margin: 30px auto 60px;
+            padding: 30px;
+            background: #132231;
+            border: 1px solid #304451;
+            border-radius: 16px;
+        }
+
+        .quiz-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .quiz-top h2 {
+            color: #75ed61;
+            font-size: 23px;
+        }
+
+        .exit-button {
+            background: #263e4b;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 14px;
+            cursor: pointer;
+        }
+
+        .progress-text {
+            color: #aebbc5;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #263e4b;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        #progressBar {
+            height: 100%;
+            width: 0%;
+            background: #75ed61;
+            transition: width 0.3s;
+        }
+
+        #questionText {
+            font-size: 23px;
+            line-height: 1.4;
+            margin-bottom: 25px;
+        }
+
+        .answers {
+            display: grid;
+            gap: 12px;
+        }
+
+        .answer-button {
+            background: #1c3041;
+            color: white;
+            border: 1px solid #405565;
+            border-radius: 9px;
+            padding: 16px;
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .answer-button:hover:not(:disabled) {
+            border-color: #75ed61;
+            background: #263e4b;
+        }
+
+        .answer-button.selected {
+            background: #345d3b;
+            border-color: #75ed61;
+        }
+
+        .answer-button:disabled {
+            cursor: default;
+        }
+
+        .answer-button.correct {
+            background: #245b37;
+            border-color: #75ed61;
+        }
+
+        .answer-button.wrong {
+            background: #632d37;
+            border-color: #ef7373;
+        }
+
+        #feedback {
+            margin-top: 18px;
+            padding: 14px;
+            border-radius: 8px;
+            background: #1c3041;
+            color: #c8d5dd;
+            line-height: 1.5;
+            display: none;
+        }
+
+        #nextButton {
+            display: none;
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            background: #75ed61;
+            color: #08100a;
+            border: none;
+            border-radius: 9px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #nextButton:hover {
+            background: #a0ff8e;
+        }
+
+        /* Результаты */
+
+        .result {
+            text-align: center;
+        }
+
+        .result h2 {
+            color: #75ed61;
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+
+        .result-score {
+            font-size: 42px;
+            font-weight: bold;
+            color: #75ed61;
+            margin: 20px 0;
+        }
+
+        .result-description {
+            color: #bdc9d2;
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .result-character {
+            max-width: 330px;
+            margin: 25px auto;
+            background: #1b3040;
+            border: 1px solid #75ed61;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .result-character img {
+            width: 100%;
+            height: 280px;
+            object-fit: contain;
+            background: #e9f3fa;
+            padding: 12px;
+        }
+
+        .result-character-info {
+            padding: 20px;
+        }
+
+        .result-character-info h3 {
+            color: #75ed61;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .result-character-info p {
+            color: #bdc9d2;
+            line-height: 1.5;
+        }
+
+        .result-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .result-buttons button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .retry-button {
+            background: #75ed61;
+            color: #08100a;
+        }
+
+        .menu-button {
+            background: #263e4b;
+            color: white;
+        }
+
+        footer {
+            background: #101b28;
+            border-top: 1px solid #304451;
+            padding: 25px;
+            text-align: center;
+            color: #82939e;
+        }
+
+        @media (max-width: 750px) {
+            .quiz-list {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 35px;
+            }
+
+            #quizArea {
+                margin: 20px 12px 40px;
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            header {
+                padding: 16px;
+            }
+
+            .logo {
+                font-size: 19px;
+            }
+
+            .result-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">RICK & MORTY</a>
+    <a href="index.html" class="back-button">← На главную</a>
+</header>
+
+<section class="hero" id="hero">
+    <h1>Квизы</h1>
+    <p>Проверь свои знания и узнай, кто ты в мультивселенной!</p>
+</section>
+
+<main>
+
+    <!-- Список квизов -->
+    <section class="quiz-list" id="quizList">
+
+        <article class="quiz-card">
+            <div class="quiz-banner">
+                <img src="images/quizze/universe.jpg"
+                     alt="Рик и Морти в мультивселенной">
+            </div>
+
+            <div class="quiz-card-content">
+                <h2>🧪 Знаток вселенной</h2>
+
+                <p>
+                    Насколько хорошо ты знаешь Рика и Морти?
+                    Проверь знания персонажей, измерений,
+                    приключений и необычных миров.
+                </p>
+
+                <div class="quiz-details">
+                    8 вопросов · Проверка знаний
+                </div>
+
+                <button class="start-button"
+                        data-quiz="universe">
+                    Начать тест
+                </button>
+            </div>
+        </article>
+
+        <article class="quiz-card">
+            <div class="quiz-banner">
+                <img src="images/quizze/character.jpg"
+                     alt="Персонажи Рика и Морти">
+            </div>
+
+            <div class="quiz-card-content">
+                <h2>👽 Кто ты из персонажей?</h2>
+
+                <p>
+                    Пройди необычный тест и узнай,
+                    на кого из героев мультсериала
+                    похож твой характер.
+                </p>
+
+                <div class="quiz-details">
+                    7 вопросов · Твой персонаж
+                </div>
+
+                <button class="start-button"
+                        data-quiz="personality">
+                    Узнать персонажа
+                </button>
+            </div>
+        </article>
+
+
+<article class="quiz-card">
+
+    <div class="quiz-banner"
+         style="background:linear-gradient(135deg,#123c25,#102039);
+                display:flex;align-items:center;
+                justify-content:center;font-size:85px;">
+        🌀
+    </div>
+
+    <div class="quiz-card-content">
+
+        <h2>🎮 Путешествие по мультивселенной</h2>
+
+        <p>
+            Отправляйся на неизвестную планету!
+            Исследуй трёхмерный мир, собирай кристаллы
+            и избегай опасных инопланетян.
+        </p>
+
+        <div class="quiz-details">
+            3D игра · WASD · Приключение
+        </div>
+
+        <button class="start-button"
+                onclick="location.href='game3d.html'">
+            🚀 Запустить 3D игру
+        </button>
+
+    </div>
+
+</article>
+
+
+    </section>
+
+    <!-- Здесь отображается тест -->
+    <section id="quizArea">
+
+        <div class="quiz-top">
+            <h2 id="quizTitle">Название теста</h2>
+            <button class="exit-button" id="exitButton">
+                ✕ Выйти
+            </button>
+        </div>
+
+        <div id="quizContent">
+
+            <div class="progress-text" id="progressText"></div>
+
+            <div class="progress-track">
+                <div id="progressBar"></div>
+            </div>
+
+            <h3 id="questionText"></h3>
+
+            <div class="answers" id="answers"></div>
+
+            <div id="feedback"></div>
+
+            <button id="nextButton">Следующий вопрос →</button>
+
+        </div>
+
+        <div id="resultArea"></div>
+
+    </section>
+
+</main>
+
+<footer>
+    Rick and Morty Fan Portal © 2026
+</footer>
+
+<!-- Сначала загружаем общий каталог персонажей -->
+<script src="data/characters.js"></script>
+
+<!-- Затем данные квизов -->
+<script src="data/quizze.js"></script>
+
+<!-- И логику -->
+<script src="scripts/quizze.js"></script>
+
+</body>
+</html>

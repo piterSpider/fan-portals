@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Персонажи | Rick and Morty</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080d16;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #101b28;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #304451;
+        }
+
+        .logo {
+            color: #75ed61;
+            font-size: 25px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .back-button {
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            border: 1px solid #75ed61;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .back-button:hover {
+            background: #75ed61;
+            color: #08100a;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 55px 20px 35px;
+        }
+
+        .hero h1 {
+            color: #75ed61;
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: #aebbc5;
+            font-size: 17px;
+        }
+
+        .controls {
+            max-width: 1100px;
+            margin: 0 auto 30px;
+            padding: 0 20px;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid #405565;
+            background: #142332;
+            color: white;
+            font-size: 16px;
+            outline: none;
+        }
+
+        #searchInput:focus {
+            border-color: #75ed61;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .filter-btn {
+            padding: 11px 22px;
+            border-radius: 25px;
+            border: 1px solid #405565;
+            background: #172838;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: #75ed61;
+            color: #08100a;
+            border-color: #75ed61;
+        }
+
+        .counter {
+            max-width: 1150px;
+            margin: 0 auto 18px;
+            padding: 0 20px;
+            color: #aebbc5;
+        }
+
+        .characters-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+        }
+
+        .character-card {
+            background: #132231;
+            border: 1px solid #304451;
+            border-radius: 14px;
+            overflow: hidden;
+            transition: 0.25s;
+        }
+
+        .character-card:hover {
+            transform: translateY(-7px);
+            border-color: #75ed61;
+            box-shadow: 0 8px 25px #75ed6125;
+        }
+
+        .character-image {
+            height: 260px;
+            background: #e9f3fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .character-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .character-info {
+            padding: 18px;
+        }
+
+        .character-info h2 {
+            color: #75ed61;
+            font-size: 19px;
+            margin-bottom: 12px;
+        }
+
+        .character-info p {
+            color: #bdc9d2;
+            line-height: 1.5;
+            font-size: 14px;
+            min-height: 63px;
+            margin-bottom: 15px;
+        }
+
+        .category {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #263e4b;
+            color: #a9ed9e;
+            font-size: 12px;
+        }
+
+        .empty-message {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 10px;
+            color: #aebbc5;
+            font-size: 19px;
+        }
+
+        footer {
+            background: #101b28;
+            border-top: 1px solid #304451;
+            padding: 25px;
+            text-align: center;
+            color: #82939e;
+        }
+
+        @media (max-width: 900px) {
+            .characters-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .characters-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            .character-image {
+                height: 190px;
+            }
+
+            .character-info {
+                padding: 12px;
+            }
+
+            .character-info h2 {
+                font-size: 16px;
+            }
+
+            .hero h1 {
+                font-size: 34px;
+            }
+
+            header {
+                padding: 16px;
+            }
+
+            .logo {
+                font-size: 19px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .characters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">RICK & MORTY</a>
+    <a href="index.html" class="back-button">← На главную</a>
+</header>
+
+<section class="hero">
+    <h1>Персонажи</h1>
+    <p>Познакомься с жителями бесконечной мультивселенной!</p>
+</section>
+
+<section class="controls">
+
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="🔍 Поиск персонажа..."
+    >
+
+    <div class="filters">
+        <button class="filter-btn active" data-category="all">Все</button>
+        <button class="filter-btn" data-category="main">Главные</button>
+        <button class="filter-btn" data-category="villain">Противники</button>
+        <button class="filter-btn" data-category="other">Другие</button>
+    </div>
+
+</section>
+
+<div class="counter" id="counter">
+    Персонажей: 13
+</div>
+
+<main class="characters-grid" id="charactersGrid"></main>
+
+<footer>
+    Rick and Morty Fan Portal © 2026
+</footer>
+
+<script src="data/characters.js"></script>
+<script src="scripts/characters.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,938 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rick and Morty 3D Adventure</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #050b12;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+#game {
+    position: fixed;
+    inset: 0;
+}
+
+canvas {
+    display: block;
+}
+
+#hud {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.panel {
+    background: #07141bdc;
+    border: 1px solid #75ed61;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 0 15px #75ed6130;
+}
+
+#hud h2 {
+    margin: 0 0 8px;
+    color: #75ed61;
+    font-size: 19px;
+}
+
+#score {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#message {
+    position: fixed;
+    top: 115px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #07141be8;
+    border: 1px solid #75ed61;
+    border-radius: 10px;
+    padding: 13px 22px;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+    max-width: 90%;
+}
+
+#controls {
+    position: fixed;
+    bottom: 15px;
+    left: 15px;
+    background: #07141bdc;
+    border: 1px solid #405565;
+    border-radius: 10px;
+    padding: 12px;
+    line-height: 1.7;
+    font-size: 13px;
+    z-index: 5;
+    pointer-events: none;
+}
+
+#back {
+    position: fixed;
+    right: 15px;
+    bottom: 15px;
+    background: #75ed61;
+    color: #07120b;
+    text-decoration: none;
+    border: 0;
+    border-radius: 9px;
+    padding: 14px 20px;
+    font-weight: bold;
+    z-index: 10;
+    cursor: pointer;
+}
+
+#back:hover {
+    background: #a2ff91;
+}
+
+#startScreen {
+    position: fixed;
+    inset: 0;
+    background: #050b12ee;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    padding: 20px;
+}
+
+.start-box {
+    width: 450px;
+    max-width: 100%;
+    background: #122432;
+    border: 2px solid #75ed61;
+    border-radius: 18px;
+    padding: 30px;
+    text-align: center;
+}
+
+.start-box h1 {
+    color: #75ed61;
+    font-size: 30px;
+}
+
+.start-box p {
+    color: #c4d1d9;
+    line-height: 1.6;
+}
+
+#startButton {
+    background: #75ed61;
+    border: 0;
+    padding: 15px 35px;
+    border-radius: 9px;
+    font-weight: bold;
+    font-size: 17px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+#startButton:hover {
+    background: #a2ff91;
+}
+
+#resultScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: #050b12ed;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.result-box {
+    background: #122432;
+    border: 2px solid #75ed61;
+    border-radius: 15px;
+    padding: 30px;
+    text-align: center;
+    max-width: 420px;
+}
+
+.result-box h1 {
+    color: #75ed61;
+}
+
+.result-box button {
+    padding: 13px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #75ed61;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+}
+
+@media(max-width: 550px) {
+    #hud {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #controls {
+        font-size: 11px;
+    }
+
+    #message {
+        top: 160px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="hud">
+    <div class="panel">
+        <h2>🧪 MULTIVERSE</h2>
+        <div id="score">Кристаллы: 0 / 15</div>
+    </div>
+
+    <div class="panel">
+        <div>❤️ Здоровье: <span id="health">100</span>%</div>
+        <div>🌍 Измерение: Земля X-92</div>
+    </div>
+</div>
+
+<div id="message">
+    Найди 15 зелёных кристаллов!
+</div>
+
+<div id="controls">
+    <b>УПРАВЛЕНИЕ</b><br>
+    W A S D — движение<br>
+    SPACE — прыжок<br>
+    Мышь — поворот камеры<br>
+    SHIFT — бег
+</div>
+
+<a href="quizze.html" id="back">← Выйти из игры</a>
+
+<div id="startScreen">
+    <div class="start-box">
+        <h1>🧪 RICK AND MORTY</h1>
+        <h2>Путешествие по мультивселенной</h2>
+
+        <p>
+            Рик отправил тебя на неизвестную планету.
+            Найди 15 зелёных кристаллов, избегай
+            инопланетных монстров и постарайся выжить!
+        </p>
+
+        <p>
+            Используй WASD для движения и мышь
+            для управления камерой.
+        </p>
+
+        <button id="startButton">НАЧАТЬ ИГРУ</button>
+    </div>
+</div>
+
+<div id="resultScreen">
+    <div class="result-box">
+        <h1>🎉 ПОБЕДА!</h1>
+        <h2>Ты собрал все кристаллы!</h2>
+        <p>Рик гордится тобой. Мультивселенная спасена!</p>
+        <button onclick="location.reload()">Играть снова</button>
+        <button onclick="location.href='quizze.html'">Выйти</button>
+    </div>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+// =====================================
+// ОСНОВА ИГРЫ
+// =====================================
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x101b35);
+scene.fog = new THREE.Fog(0x101b35, 30, 100);
+
+const camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    200
+);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+document.getElementById("game").appendChild(renderer.domElement);
+
+const clock = new THREE.Clock();
+
+scene.add(new THREE.HemisphereLight(0x9edfff, 0x253020, 2));
+
+const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+sunlight.position.set(-15, 25, 10);
+sunlight.castShadow = true;
+scene.add(sunlight);
+
+
+// =====================================
+// ПЛАНЕТА
+// =====================================
+
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshStandardMaterial({
+        color: 0x465d36,
+        roughness: 1
+    })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Камни
+for (let i = 0; i < 90; i++) {
+
+    const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(
+            Math.random() * 0.8 + 0.3
+        ),
+        new THREE.MeshStandardMaterial({
+            color: new THREE.Color().setHSL(
+                0.55 + Math.random() * 0.15,
+                0.35,
+                0.25 + Math.random() * 0.2
+            )
+        })
+    );
+
+    rock.position.set(
+        Math.random() * 120 - 60,
+        0.4,
+        Math.random() * 120 - 60
+    );
+
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    scene.add(rock);
+}
+
+// Инопланетные деревья
+for (let i = 0; i < 30; i++) {
+
+    const x = Math.random() * 100 - 50;
+    const z = Math.random() * 100 - 50;
+
+    if (Math.abs(x) < 7 && Math.abs(z) < 7) continue;
+
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.4, 3, 7),
+        new THREE.MeshStandardMaterial({color: 0x463329})
+    );
+
+    trunk.position.set(x, 1.5, z);
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5, 8, 8),
+        new THREE.MeshStandardMaterial({
+            color: 0x6cba50,
+            emissive: 0x173c08
+        })
+    );
+
+    leaves.position.set(x, 3.5, z);
+    leaves.scale.set(1, 1.3, 1);
+    scene.add(leaves);
+}
+
+// Звёзды
+const starGeometry = new THREE.BufferGeometry();
+const starPositions = [];
+
+for (let i = 0; i < 700; i++) {
+    starPositions.push(
+        (Math.random() - 0.5) * 180,
+        Math.random() * 70 + 10,
+        (Math.random() - 0.5) * 180
+    );
+}
+
+starGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(starPositions, 3)
+);
+
+scene.add(new THREE.Points(
+    starGeometry,
+    new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.25
+    })
+));
+
+
+// =====================================
+// ПЕРСОНАЖ В СТИЛЕ РИКА
+// =====================================
+
+const player = new THREE.Group();
+
+const coat = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.5, 1.3, 8),
+    new THREE.MeshStandardMaterial({color: 0x7fe4e9})
+);
+
+coat.position.y = 1.15;
+player.add(coat);
+
+const shirt = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.5, 0.35),
+    new THREE.MeshStandardMaterial({color: 0xffffff})
+);
+
+shirt.position.set(0, 1.2, -0.05);
+player.add(shirt);
+
+// Голова
+const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.4, 16, 16),
+    new THREE.MeshStandardMaterial({color: 0xe6c29c})
+);
+
+head.position.y = 2.05;
+player.add(head);
+
+// Волосы
+const hair = new THREE.Mesh(
+    new THREE.ConeGeometry(0.48, 0.85, 7),
+    new THREE.MeshStandardMaterial({color: 0xb9c5cc})
+);
+
+hair.position.set(0, 2.55, 0);
+hair.rotation.z = -0.2;
+player.add(hair);
+
+// Ноги
+const legMaterial = new THREE.MeshStandardMaterial({color: 0x283d68});
+
+for (let side of [-1, 1]) {
+
+    const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.75, 0.2),
+        legMaterial
+    );
+
+    leg.position.set(side * 0.18, 0.38, 0);
+    player.add(leg);
+}
+
+// Руки
+for (let side of [-1, 1]) {
+
+    const arm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.1, 0.9, 8),
+        new THREE.MeshStandardMaterial({color: 0x79dfe5})
+    );
+
+    arm.position.set(side * 0.48, 1.3, 0);
+    arm.rotation.z = side * -0.2;
+    player.add(arm);
+}
+
+player.position.set(0, 0, 0);
+scene.add(player);
+
+
+// =====================================
+// КРИСТАЛЛЫ
+// =====================================
+
+const crystals = [];
+
+const crystalGeometry = new THREE.OctahedronGeometry(0.55);
+
+for (let i = 0; i < 15; i++) {
+
+    const crystal = new THREE.Mesh(
+        crystalGeometry,
+        new THREE.MeshStandardMaterial({
+            color: 0x55ff3c,
+            emissive: 0x28ff00,
+            emissiveIntensity: 1.5,
+            metalness: 0.2,
+            roughness: 0.2
+        })
+    );
+
+    let x, z;
+
+    do {
+        x = Math.random() * 65 - 32.5;
+        z = Math.random() * 65 - 32.5;
+    } while (Math.hypot(x, z) < 8);
+
+    crystal.position.set(x, 1.2, z);
+    crystal.castShadow = true;
+
+    scene.add(crystal);
+
+    crystals.push(crystal);
+}
+
+let collected = 0;
+
+
+// =====================================
+// ПОРТАЛ
+// =====================================
+
+const portal = new THREE.Group();
+
+const portalRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.2, 0.18, 12, 60),
+    new THREE.MeshStandardMaterial({
+        color: 0x38ff35,
+        emissive: 0x13ff00,
+        emissiveIntensity: 2
+    })
+);
+
+portal.add(portalRing);
+
+const portalCenter = new THREE.Mesh(
+    new THREE.CircleGeometry(2.05, 40),
+    new THREE.MeshBasicMaterial({
+        color: 0x176e48,
+        transparent: true,
+        opacity: 0.5,
+        side: THREE.DoubleSide
+    })
+);
+
+portalCenter.position.z = -0.05;
+portal.add(portalCenter);
+
+portal.position.set(15, 2.4, -15);
+scene.add(portal);
+
+// Свет портала
+const portalLight = new THREE.PointLight(0x30ff48, 30, 12);
+portalLight.position.copy(portal.position);
+scene.add(portalLight);
+
+
+// =====================================
+// ИНОПЛАНЕТНЫЕ МОНСТРЫ
+// =====================================
+
+const enemies = [];
+
+for (let i = 0; i < 5; i++) {
+
+    const enemy = new THREE.Group();
+
+    const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 12, 12),
+        new THREE.MeshStandardMaterial({
+            color: 0x9e45c9,
+            emissive: 0x31003e
+        })
+    );
+
+    body.position.y = 0.8;
+    enemy.add(body);
+
+    const eye = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 8, 8),
+        new THREE.MeshBasicMaterial({color: 0xff3333})
+    );
+
+    eye.position.set(0, 1, 0.55);
+    enemy.add(eye);
+
+    enemy.position.set(
+        Math.random() * 40 - 20,
+        0,
+        Math.random() * 40 - 20
+    );
+
+    scene.add(enemy);
+
+    enemies.push(enemy);
+}
+
+
+// =====================================
+// УПРАВЛЕНИЕ
+// =====================================
+
+const keys = {};
+
+let yaw = 0;
+let pitch = 0.25;
+
+let health = 100;
+let jumpVelocity = 0;
+let onGround = true;
+
+let started = false;
+let gameOver = false;
+
+const scoreElement = document.getElementById("score");
+const healthElement = document.getElementById("health");
+const messageElement = document.getElementById("message");
+
+document.addEventListener("keydown", e => {
+
+    keys[e.code] = true;
+
+    if (e.code === "Space" && onGround && started && !gameOver) {
+        jumpVelocity = 8;
+        onGround = false;
+    }
+
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.code] = false;
+});
+
+// Поворот камеры мышкой
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+renderer.domElement.addEventListener("pointerdown", e => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener("pointerup", () => {
+    dragging = false;
+});
+
+renderer.domElement.addEventListener("pointermove", e => {
+
+    if (!dragging || !started) return;
+
+    yaw -= (e.clientX - lastX) * 0.005;
+    pitch += (e.clientY - lastY) * 0.003;
+
+    pitch = THREE.MathUtils.clamp(pitch, -0.1, 0.8);
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+});
+
+
+// =====================================
+// ЗДОРОВЬЕ И ПРОИГРЫШ
+// =====================================
+
+function damagePlayer() {
+
+    health -= 1;
+
+    health = Math.max(0, health);
+
+    healthElement.textContent = health;
+
+    if (health <= 0) {
+        finishGame(false);
+    }
+}
+
+let damageTimer = 0;
+
+function finishGame(won) {
+
+    if (gameOver) return;
+
+    gameOver = true;
+
+    if (won) {
+        document.getElementById("resultScreen").style.display = "flex";
+    } else {
+        document.querySelector(".result-box h1").textContent = "💀 ИГРА ОКОНЧЕНА";
+        document.querySelector(".result-box h2").textContent = "Рик потерял тебя в мультивселенной!";
+        document.querySelector(".result-box p").textContent =
+            `Ты собрал ${collected} из 15 кристаллов. Попробуй ещё раз!`;
+
+        document.getElementById("resultScreen").style.display = "flex";
+    }
+}
+
+
+// =====================================
+// ИГРОВОЙ ЦИКЛ
+// =====================================
+
+const direction = new THREE.Vector3();
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const delta = Math.min(clock.getDelta(), 0.04);
+    const time = clock.elapsedTime;
+
+    if (started && !gameOver) {
+
+        // Движение персонажа
+        const move = new THREE.Vector3();
+
+        if (keys["KeyW"]) move.z -= 1;
+        if (keys["KeyS"]) move.z += 1;
+        if (keys["KeyA"]) move.x -= 1;
+        if (keys["KeyD"]) move.x += 1;
+
+        if (move.length() > 0) {
+
+            move.normalize();
+
+            const speed = keys["ShiftLeft"] ? 11 : 6;
+
+            const forward = new THREE.Vector3(
+                -Math.sin(yaw),
+                0,
+                -Math.cos(yaw)
+            );
+
+            const right = new THREE.Vector3(
+                Math.cos(yaw),
+                0,
+                -Math.sin(yaw)
+            );
+
+            direction.copy(forward).multiplyScalar(-move.z);
+            direction.addScaledVector(right, move.x);
+
+            if (direction.length() > 0) {
+                direction.normalize();
+
+                player.position.addScaledVector(
+                    direction,
+                    speed * delta
+                );
+
+                player.rotation.y = Math.atan2(
+                    direction.x,
+                    direction.z
+                );
+            }
+        }
+
+        // Ограничение карты
+        player.position.x = THREE.MathUtils.clamp(
+            player.position.x, -75, 75
+        );
+
+        player.position.z = THREE.MathUtils.clamp(
+            player.position.z, -75, 75
+        );
+
+        // Прыжок
+        if (!onGround) {
+
+            jumpVelocity -= 20 * delta;
+
+            player.position.y += jumpVelocity * delta;
+
+            if (player.position.y <= 0) {
+                player.position.y = 0;
+                jumpVelocity = 0;
+                onGround = true;
+            }
+        }
+
+        // Анимация кристаллов
+        crystals.forEach(crystal => {
+
+            if (!crystal.visible) return;
+
+            crystal.rotation.y += delta * 2;
+            crystal.rotation.x += delta;
+
+            crystal.position.y =
+                1.2 + Math.sin(time * 2 + crystal.position.x) * 0.2;
+
+            const distance = player.position.distanceTo(
+                crystal.position
+            );
+
+            if (distance < 1.5) {
+
+                crystal.visible = false;
+
+                collected++;
+
+                scoreElement.textContent =
+                    `Кристаллы: ${collected} / 15`;
+
+                messageElement.textContent =
+                    "✨ Кристалл найден! Продолжай искать!";
+
+                if (collected === 15) {
+                    finishGame(true);
+                }
+            }
+        });
+
+        // Движение монстров и столкновения
+        enemies.forEach((enemy, index) => {
+
+            const dx = player.position.x - enemy.position.x;
+            const dz = player.position.z - enemy.position.z;
+
+            const distance = Math.hypot(dx, dz);
+
+            if (distance < 13 && distance > 0.01) {
+
+                enemy.position.x +=
+                    (dx / distance) * delta * 2;
+
+                enemy.position.z +=
+                    (dz / distance) * delta * 2;
+            }
+
+            enemy.rotation.y += delta;
+
+            if (distance < 1.5 && damageTimer <= 0) {
+
+                damagePlayer();
+                damageTimer = 1;
+
+                messageElement.textContent =
+                    "⚠️ Осторожно! Монстр атакует!";
+
+            }
+
+        });
+
+        damageTimer -= delta;
+
+        // Портал
+        portal.rotation.y = Math.sin(time) * 0.15;
+
+        if (player.position.distanceTo(portal.position) < 3) {
+
+            messageElement.textContent =
+                "🌀 Ты нашёл портал! Продолжай собирать кристаллы!";
+
+        } else if (collected < 15) {
+
+            if (damageTimer <= 0) {
+                messageElement.textContent =
+                    "Найди 15 зелёных кристаллов!";
+            }
+        }
+
+        // Камера за персонажем
+        const cameraDistance = 7;
+
+        const cameraX =
+            player.position.x + Math.sin(yaw) * cameraDistance;
+
+        const cameraZ =
+            player.position.z + Math.cos(yaw) * cameraDistance;
+
+        const targetPosition = new THREE.Vector3(
+            cameraX,
+            player.position.y + 4 + pitch * 3,
+            cameraZ
+        );
+
+        camera.position.lerp(targetPosition, 0.12);
+
+        camera.lookAt(
+            player.position.x,
+            player.position.y + 1.5,
+            player.position.z
+        );
+
+    }
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+
+// =====================================
+// СТАРТ
+// =====================================
+
+document.getElementById("startButton").addEventListener("click", () => {
+
+    document.getElementById("startScreen").style.display = "none";
+
+    started = true;
+
+    messageElement.textContent =
+        "🚀 Приключение началось! Найди 15 кристаллов!";
+
+});
+
+
+// =====================================
+// РАЗМЕР ОКНА
+// =====================================
+
+window.addEventListener("resize", () => {
+
+    camera.aspect = window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+});
+</script>
+
+</body>
+</html>

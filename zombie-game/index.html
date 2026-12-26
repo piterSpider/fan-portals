@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Зомби 3D: Убежище в домах</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: #0a0f0a;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            color: #c0d0c0;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+        .hud {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            background: rgba(10, 20, 10, 0.85);
+            border-bottom: 2px solid #2a4a2a;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            z-index: 10;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .hud span { color: #8f8; }
+        .hud .danger { color: #f66; }
+        .hud .info { color: #ffa; }
+        .controls {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            padding: 8px;
+            background: rgba(10, 20, 10, 0.85);
+            border-top: 2px solid #2a4a2a;
+            font-size: 12px;
+            color: #6a8a6a;
+            flex-wrap: wrap;
+            z-index: 10;
+        }
+        .controls kbd {
+            background: #1a2a1a;
+            border: 1px solid #3a5a3a;
+            border-radius: 4px;
+            padding: 2px 6px;
+            color: #9f9;
+            font-family: inherit;
+            margin: 0 2px;
+        }
+        .game-over {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.88);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 42px;
+            color: #f66;
+            text-shadow: 0 0 20px red;
+            gap: 20px;
+            z-index: 100;
+        }
+        .game-over button {
+            font-size: 22px;
+            padding: 14px 32px;
+            background: #2a4a2a;
+            border: 2px solid #6a8a6a;
+            color: #cfc;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+        .game-over button:hover {
+            background: #3a6a3a;
+            box-shadow: 0 0 20px #0f0;
+        }
+        #crosshair {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 20px; height: 20px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: #fff;
+            opacity: 0.8;
+        }
+        #crosshair::before { left: 9px; top: 0; width: 2px; height: 20px; }
+        #crosshair::after { top: 9px; left: 0; width: 20px; height: 2px; }
+        #centerDot {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 4px; height: 4px;
+            background: #f44;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 6;
+            box-shadow: 0 0 6px #f44;
+        }
+        #hitMarker {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 30px; height: 30px;
+            transform: translate(-50%, -50%) rotate(45deg);
+            pointer-events: none;
+            z-index: 7;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        #hitMarker::before, #hitMarker::after {
+            content: '';
+            position: absolute;
+            background: #f44;
+        }
+        #hitMarker::before { left: 14px; top: 0; width: 2px; height: 30px; }
+        #hitMarker::after { top: 14px; left: 0; width: 30px; height: 2px; }
+        #safeZoneHint {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 22px;
+            color: #8f8;
+            text-shadow: 0 0 15px #0f0;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 8;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #safeZoneHint.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="hud" id="hud">
+    <div>❤️ <span id="hp">100</span></div>
+    <div>🔫 <span id="weapon">Кулаки</span> (<span id="ammo">∞</span>)</div>
+    <div>🧟 <span id="zombies">0</span></div>
+    <div>🏠 <span id="base">0/3</span></div>
+    <div>🧑 <span id="survivors">0</span></div>
+    <div>💀 <span id="kills">0</span></div>
+    <div>🧪 <span id="infection">0%</span></div>
+    <div>🌊 <span id="wave">1</span></div>
+</div>
+<div class="controls">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение</span>
+    <span><kbd>Мышь</kbd> — обзор</span>
+    <span><kbd>ЛКМ</kbd> — стрельба</span>
+    <span><kbd>E</kbd> — подобрать/взаимодействовать</span>
+    <span><kbd>F</kbd> — построить базу (3 доски)</span>
+    <span><kbd>R</kbd> — лечиться</span>
+    <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> — оружие</span>
+    <span><kbd>Shift</kbd> — бег</span>
+</div>
+<div id="crosshair"></div>
+<div id="centerDot"></div>
+<div id="hitMarker"></div>
+<div id="safeZoneHint">🛡️ БЕЗОПАСНАЯ ЗОНА (зомби не входят)</div>
+<div id="gameOverScreen" class="game-over" style="display: none;">
+    <div>💀 ВЫ ПОГИБЛИ 💀</div>
+    <button onclick="resetGame()">Попробовать снова</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+    // ===== THREE.JS SETUP =====
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1a0d);
+    scene.fog = new THREE.Fog(0x0d1a0d, 30, 120);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(0, 1.6, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.id = 'gameCanvas';
+    document.body.appendChild(renderer.domElement);
+
+    // ===== LIGHTING =====
+    const ambientLight = new THREE.AmbientLight(0x304030, 0.8);
+    scene.add(ambientLight);
+
+    const moonLight = new THREE.DirectionalLight(0x8899aa, 0.6);
+    moonLight.position.set(20, 50, 30);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.width = 2048;
+    moonLight.shadow.mapSize.height = 2048;
+    moonLight.shadow.camera.near = 0.5;
+    moonLight.shadow.camera.far = 200;
+    moonLight.shadow.camera.left = -80;
+    moonLight.shadow.camera.right = 80;
+    moonLight.shadow.camera.top = 80;
+    moonLight.shadow.camera.bottom = -80;
+    scene.add(moonLight);
+
+    const flashlight = new THREE.SpotLight(0xffffaa, 1.5, 60, Math.PI / 5, 0.4, 1.5);
+    flashlight.castShadow = true;
+    scene.add(flashlight);
+    scene.add(flashlight.target);
+
+    // ===== GAME STATE =====
+    const WORLD_SIZE = 80;
+    const state = {
+        player: {
+            pos: new THREE.Vector3(0, 0, 0),
+            yaw: 0,
+            pitch: 0,
+            hp: 100,
+            maxHp: 100,
+            speed: 5,
+            runSpeed: 8,
+            weapon: 'fists',
+            ammo: Infinity,
+            medkits: 1,
+            wood: 0,
+            kills: 0,
+            baseBuilt: 0,
+            infection: 0,
+            invuln: 0,
+            velocity: new THREE.Vector3()
+        },
+        zombies: [],
+        survivors: [],
+        marauders: [],
+        bullets: [],
+        pickups: [],
+        bases: [],
+        houses: [],
+        particles: [],
+        keys: {},
+        mouse: { dx: 0, dy: 0, down: false },
+        lastShot: 0,
+        zombieSpawnTimer: 0,
+        pickupSpawnTimer: 0,
+        marauderSpawnTimer: 0,
+        survivorSpawnTimer: 0,
+        time: 0,
+        gameOver: false,
+        win: false,
+        wave: 1,
+        weapons: {
+            fists: { name: 'Кулаки', damage: 20, range: 2.5, cooldown: 350, color: 0xaaaaaa },
+            pistol: { name: 'Пистолет', damage: 35, range: 50, cooldown: 260, color: 0xffaa00 },
+            shotgun: { name: 'Дробовик', damage: 25, range: 15, cooldown: 700, color: 0xff6600, pellets: 8, spread: 0.15 },
+            rifle: { name: 'Винтовка', damage: 55, range: 80, cooldown: 220, color: 0x00ccff }
+        }
+    };
+
+    // ===== WORLD GENERATION =====
+    function buildWorld() {
+        const groundGeo = new THREE.PlaneGeometry(WORLD_SIZE * 2, WORLD_SIZE * 2, 40, 40);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a2a1a, roughness: 0.95, metalness: 0.05 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9 });
+        for (let i = -WORLD_SIZE; i <= WORLD_SIZE; i += 20) {
+            const roadH = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE * 2, 4), roadMat);
+            roadH.rotation.x = -Math.PI / 2;
+            roadH.position.set(0, 0.02, i);
+            roadH.receiveShadow = true;
+            scene.add(roadH);
+
+            const roadV = new THREE.Mesh(new THREE.PlaneGeometry(4, WORLD_SIZE * 2), roadMat);
+            roadV.rotation.x = -Math.PI / 2;
+            roadV.position.set(i, 0.02, 0);
+            roadV.receiveShadow = true;
+            scene.add(roadV);
+        }
+
+        // ===== ДОМА (можно заходить внутрь) =====
+        createHouses();
+
+        // Cars
+        for (let i = 0; i < 12; i++) {
+            const cx = (Math.random() - 0.5) * WORLD_SIZE * 1.5;
+            const cz = (Math.random() - 0.5) * WORLD_SIZE * 1.5;
+            if (Math.abs(cx) < 5 && Math.abs(cz) < 5) continue;
+
+            const carBody = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 1.0, 4.5),
+                new THREE.MeshStandardMaterial({
+                    color: [0x552222, 0x224455, 0x333333, 0x554422][Math.floor(Math.random()*4)],
+                    roughness: 0.8
+                })
+            );
+            carBody.position.set(cx, 0.6, cz);
+            carBody.rotation.y = Math.random() * Math.PI;
+            carBody.castShadow = true;
+            scene.add(carBody);
+
+            const carTop = new THREE.Mesh(
+                new THREE.BoxGeometry(2.0, 0.7, 2.2),
+                new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7 })
+            );
+            carTop.position.set(cx, 1.4, cz);
+            carTop.rotation.y = carBody.rotation.y;
+            carTop.castShadow = true;
+            scene.add(carTop);
+        }
+    }
+
+    // ===== ДОМА С ВХОДОМ =====
+    function createHouses() {
+        const housePositions = [
+            { x: -25, z: -20 },
+            { x: 25, z: -25 },
+            { x: -30, z: 25 },
+            { x: 30, z: 20 },
+            { x: -50, z: -40 },
+            { x: 50, z: -35 },
+            { x: -45, z: 45 },
+            { x: 55, z: 50 },
+            { x: 0, z: -45 },
+            { x: -10, z: 50 },
+            { x: 45, z: -15 },
+            { x: -55, z: 10 }
+        ];
+
+        for (let i = 0; i < housePositions.length; i++) {
+            const hp = housePositions[i];
+            createHouse(hp.x, hp.z, i);
+        }
+    }
+
+    function createHouse(x, z, id) {
+        const w = 10; // width (x)
+        const d = 10; // depth (z)
+        const h = 4;  // height
+        const wallT = 0.4;
+        const doorW = 2.4;
+        const doorH = 3.0;
+
+        const group = new THREE.Group();
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4a3a, roughness: 0.9 });
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.85 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x3a2a2a, roughness: 0.9 });
+        const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.7 });
+
+        // Floor
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), floorMat);
+        floor.position.y = 0.05;
+        floor.receiveShadow = true;
+        group.add(floor);
+
+        // Back wall (-z)
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), wallMat);
+        backWall.position.set(0, h/2, -d/2 + wallT/2);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+        group.add(backWall);
+
+        // Left wall (-x)
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), wallMat);
+        leftWall.position.set(-w/2 + wallT/2, h/2, 0);
+        leftWall.castShadow = true;
+        leftWall.receiveShadow = true;
+        group.add(leftWall);
+
+        // Right wall (+x)
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), wallMat);
+        rightWall.position.set(w/2 - wallT/2, h/2, 0);
+        rightWall.castShadow = true;
+        rightWall.receiveShadow = true;
+        group.add(rightWall);
+
+        // Front wall (+z) с проёмом для двери
+        // Левая часть фронтальной стены
+        const frontLeftW = (w - doorW) / 2;
+        const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(frontLeftW, h, wallT), wallMat);
+        frontLeft.position.set(-w/2 + frontLeftW/2, h/2, d/2 - wallT/2);
+        frontLeft.castShadow = true;
+        frontLeft.receiveShadow = true;
+        group.add(frontLeft);
+
+        // Правая часть фронтальной стены
+        const frontRight = new THREE.Mesh(new THREE.BoxGeometry(frontLeftW, h, wallT), wallMat);
+        frontRight.position.set(w/2 - frontLeftW/2, h/2, d/2 - wallT/2);
+        frontRight.castShadow = true;
+        frontRight.receiveShadow = true;
+        group.add(frontRight);
+
+        // Перемычка над дверью
+        const topLintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, h - doorH, wallT), wallMat);
+        topLintel.position.set(0, doorH + (h - doorH)/2, d/2 - wallT/2);
+        topLintel.castShadow = true;
+        group.add(topLintel);
+
+        // Дверная рама (визуально)
+        const doorFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.15, doorH, 0.5), doorFrameMat);
+        doorFrameL.position.set(-doorW/2, doorH/2, d/2 - wallT/2);
+        group.add(doorFrameL);
+        const doorFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.15, doorH, 0.5), doorFrameMat);
+        doorFrameR.position.set(doorW/2, doorH/2, d/2 - wallT/2);
+        group.add(doorFrameR);
+
+        // Roof
+        const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(Math.max(w, d) * 0.8, 2.5, 4),
+            roofMat
+        );
+        roof.position.y = h + 1.25;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        group.add(roof);
+
+        // ===== ВНУТРЕННИЙ ЛУТ (сундук/ящик) =====
+        // Сундук
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 });
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.8), chestMat);
+        chest.position.set(-w/2 + 1.5, 0.5, -d/2 + 1.5);
+        chest.castShadow = true;
+        group.add(chest);
+
+        // Крышка сундука
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.7 }));
+        lid.position.set(-w/2 + 1.5, 0.95, -d/2 + 1.5);
+        group.add(lid);
+
+        // Стол
+        const tableMat = new THREE.MeshStandardMaterial({ color: 0x5a4a2a, roughness: 0.85 });
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 1.0), tableMat);
+        table.position.set(w/2 - 2, 0.9, -d/2 + 2);
+        table.castShadow = true;
+        group.add(table);
+        const tableLeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), tableMat);
+        tableLeg1.position.set(w/2 - 2.7, 0.45, -d/2 + 1.6);
+        group.add(tableLeg1);
+        const tableLeg2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), tableMat);
+        tableLeg2.position.set(w/2 - 1.3, 0.45, -d/2 + 1.6);
+        group.add(tableLeg2);
+        const tableLeg3 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), tableMat);
+        tableLeg3.position.set(w/2 - 2.7, 0.45, -d/2 + 2.4);
+        group.add(tableLeg3);
+        const tableLeg4 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), tableMat);
+        tableLeg4.position.set(w/2 - 1.3, 0.45, -d/2 + 2.4);
+        group.add(tableLeg4);
+
+        // Внутренний свет (тусклый)
+        const light = new THREE.PointLight(0xffaa55, 0.7, 8);
+        light.position.set(0, 2.5, 0);
+        group.add(light);
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+
+        // ===== КОЛЛИЗИЯ (стены дома) =====
+        // Дом имеет квадратную форму w x d с дверным проёмом на фронте (+z сторона)
+        // Сохраняем данные дома для проверки коллизий
+        const house = {
+            id,
+            x, z, w, d, h,
+            doorW,
+            doorH,
+            doorSide: 'south', // +z
+            group,
+            // Для проверки "внутри дома" (точка внутри контура, не в дверном проёме)
+            isInside(px, pz) {
+                const halfW = w / 2 - wallT / 2;
+                const halfD = d / 2 - wallT / 2;
+                const insideX = px > x - halfW && px < x + halfW;
+                const insideZ = pz > z - halfD && pz < z + halfD;
+                return insideX && insideZ;
+            },
+            // Проверка "в дверном проёме" (точка на границе фронтальной стены и в пределах проёма)
+            isInDoorway(px, pz) {
+                const halfW = w / 2 - wallT / 2;
+                const halfD = d / 2 - wallT / 2;
+                // Дверь на фронте (+z стороне)
+                const nearFront = Math.abs(pz - (z + halfD)) < 0.8;
+                const inDoorX = Math.abs(px - x) < doorW / 2 + 0.3;
+                return nearFront && inDoorX;
+            },
+            // Проверка коллизии стен (для игрока — стены блокируют, кроме дверного проёма)
+            blocksPlayer(px, pz, prevX, prevZ) {
+                const halfW = w / 2 - wallT / 2;
+                const halfD = d / 2 - wallT / 2;
+                // Внутри дома
+                const insideX = px > x - halfW && px < x + halfW;
+                const insideZ = pz > z - halfD && pz < z + halfD;
+                if (!insideX || !insideZ) {
+                    // вне дома — не блокирует
+                    // Но нужно проверить, не пытается ли игрок пройти сквозь стену снаружи
+                    const nearOuterX = px > x - w/2 - 0.5 && px < x + w/2 + 0.5;
+                    const nearOuterZ = pz > z - d/2 - 0.5 && pz < z + d/2 + 0.5;
+                    const wasInsideX = prevX > x - halfW && prevX < x + halfW;
+                    const wasInsideZ = prevZ > z - halfD && prevZ < z + halfD;
+                    // Если был внутри и вышел — это может быть дверь, разрешаем
+                    if (wasInsideX && wasInsideZ) {
+                        // был внутри, выходит — проверяем через дверь ли
+                        // Дверь на фронте (+z)
+                        const doorZone = Math.abs(pz - (z + halfD)) < 1.5 && Math.abs(px - x) < doorW / 2 + 0.3;
+                        if (doorZone) return false; // выход через дверь разрешён
+                        // Иначе — упёрся в стену (выход через стену запрещён)
+                        return true;
+                    }
+                    // Был снаружи, пытается войти
+                    // Через дверь можно
+                    const doorZone = Math.abs(pz - (z + halfD)) < 1.5 && Math.abs(px - x) < doorW / 2 + 0.3;
+                    if (doorZone) return false;
+                    // Через стены нельзя — но только если он именно пересекает периметр
+                    // Простая проверка: если новая точка вне дома, но очень близко к стене — блокируем
+                    const nearFrontWall = Math.abs(pz - (z + halfD)) < 0.6 && Math.abs(px - x) < w/2;
+                    const nearBackWall = Math.abs(pz - (z - halfD)) < 0.6 && Math.abs(px - x) < w/2;
+                    const nearLeftWall = Math.abs(px - (x - halfW)) < 0.6 && Math.abs(pz - z) < d/2;
+                    const nearRightWall = Math.abs(px - (x + halfW)) < 0.6 && Math.abs(pz - z) < d/2;
+                    if (nearFrontWall || nearBackWall || nearLeftWall || nearRightWall) {
+                        // Если он в doorZone фронтальной стены — разрешаем
+                        if (Math.abs(pz - (z + halfD)) < 0.8 && Math.abs(px - x) < doorW / 2 + 0.3) return false;
+                        return true;
+                    }
+                    return false;
+                }
+                // Внутри дома — не блокирует (свободное перемещение внутри)
+                return false;
+            },
+            // Коллизия для зомби — зомби НЕ МОГУТ войти внутрь
+            blocksZombie(px, pz) {
+                const halfW = w / 2 - wallT / 2;
+                const halfD = d / 2 - wallT / 2;
+                // Зомби не могут быть внутри дома (включая дверной проём — они не входят)
+                const insideX = px > x - halfW && px < x + halfW;
+                const insideZ = pz > z - halfD && pz < z + halfD;
+                if (insideX && insideZ) return true; // зомби не может быть внутри
+                // Также зомби не могут проходить через стены (упрощение: блокируем весь периметр)
+                // Внешний периметр с небольшим запасом
+                const inOuterX = px > x - w/2 - 0.5 && px < x + w/2 + 0.5;
+                const inOuterZ = pz > z - d/2 - 0.5 && pz < z + d/2 + 0.5;
+                if (inOuterX && inOuterZ) {
+                    // Если зомби внутри периметра стен (но не внутри комнаты) — блокируем
+                    // Это не даст зомби даже в дверной проём зайти
+                    const wallZoneX = px > x - halfW - 0.5 && px < x + halfW + 0.5;
+                    const wallZoneZ = pz > z - halfD - 0.5 && pz < z + halfD + 0.5;
+                    if (wallZoneX && wallZoneZ) {
+                        // Зомби пытается пересечь стену или войти — блокируем
+                        // Исключение: если зомби снаружи, но далеко от стен — не трогаем
+                        return true;
+                    }
+                }
+                return false;
+            },
+            // Проверка: точка внутри "безопасной зоны" дома (для игрока)
+            isSafe(px, pz) {
+                const halfW = w / 2 - wallT / 2 - 0.3;
+                const halfD = d / 2 - wallT / 2 - 0.3;
+                return px > x - halfW && px < x + halfW && pz > z - halfD && pz < z + halfD;
+            }
+        };
+
+        state.houses.push(house);
+
+        // Лут внутри дома — спавним предметы внутри
+        for (let i = 0; i < 3; i++) {
+            const types = ['medkit', 'ammo_pistol', 'ammo_shotgun', 'ammo_rifle', 'wood', 'weapon_pistol', 'weapon_shotgun', 'weapon_rifle'];
+            let type = types[Math.floor(Math.random() * types.length)];
+            if (type.startsWith('weapon') && Math.random() > 0.4) type = 'medkit';
+
+            const px = x + (Math.random() - 0.5) * (w - 3);
+            const pz = z + (Math.random() - 0.5) * (d - 3);
+            const mesh = createPickupMesh(type);
+            mesh.position.set(px, 0.6, pz);
+            scene.add(mesh);
+            state.pickups.push({
+                mesh,
+                pos: new THREE.Vector3(px, 0, pz),
+                type,
+                bobPhase: Math.random() * Math.PI * 2,
+                insideHouse: true
+            });
+        }
+    }
+
+    // ===== PLAYER (first-person) =====
+    function createPlayer() {}
+
+    // ===== ZOMBIES =====
+    function createZombieMesh() {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5a7a3a, roughness: 0.9 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.5), bodyMat);
+        body.position.y = 1.0;
+        body.castShadow = true;
+        group.add(body);
+
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0x6a8a4a, roughness: 0.9 })
+        );
+        head.position.y = 1.9;
+        head.castShadow = true;
+        group.add(head);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat);
+        eyeL.position.set(-0.13, 1.95, 0.28);
+        group.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat);
+        eyeR.position.set(0.13, 1.95, 0.28);
+        group.add(eyeR);
+
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x5a7a3a, roughness: 0.9 });
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, 0.25), armMat);
+        armL.position.set(-0.55, 1.2, 0.3);
+        armL.rotation.x = -0.4;
+        armL.castShadow = true;
+        group.add(armL);
+
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, 0.25), armMat);
+        armR.position.set(0.55, 1.2, 0.3);
+        armR.rotation.x = -0.4;
+        armR.castShadow = true;
+        group.add(armR);
+
+        return group;
+    }
+
+    function spawnZombie() {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 40 + Math.random() * 50;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const mesh = createZombieMesh();
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+
+        state.zombies.push({
+            mesh,
+            pos: new THREE.Vector3(x, 0, z),
+            hp: 40 + state.wave * 10,
+            maxHp: 40 + state.wave * 10,
+            speed: 1.8 + Math.random() * 0.8 + state.wave * 0.1,
+            damage: 10 + state.wave * 1.5,
+            attackCooldown: 0,
+            bobPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // ===== MARAUDERS =====
+    function createMarauderMesh() {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xaa3333, roughness: 0.7 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.6), bodyMat);
+        body.position.y = 1.05;
+        body.castShadow = true;
+        group.add(body);
+
+        const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.5, 0.5),
+            new THREE.MeshStandardMaterial({ color: 0xcc4444, roughness: 0.7 })
+        );
+        head.position.y = 2.0;
+        head.castShadow = true;
+        group.add(head);
+
+        const gun = new THREE.Mesh(
+            new THREE.BoxGeometry(0.15, 0.15, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.3 })
+        );
+        gun.position.set(0.5, 1.3, 0.5);
+        group.add(gun);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeMat);
+        eyeL.position.set(-0.12, 2.05, 0.27);
+        group.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeMat);
+        eyeR.position.set(0.12, 2.05, 0.27);
+        group.add(eyeR);
+
+        return group;
+    }
+
+    function spawnMarauder() {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 45 + Math.random() * 40;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const mesh = createMarauderMesh();
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+
+        state.marauders.push({
+            mesh,
+            pos: new THREE.Vector3(x, 0, z),
+            hp: 80 + state.wave * 12,
+            maxHp: 80 + state.wave * 12,
+            speed: 2.5 + Math.random() * 0.5,
+            damage: 18 + state.wave * 2,
+            attackCooldown: 0,
+            shootCooldown: 1 + Math.random() * 2
+        });
+    }
+
+    // ===== SURVIVORS =====
+    function createSurvivorMesh() {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3388ff, roughness: 0.7 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.5), bodyMat);
+        body.position.y = 1.0;
+        body.castShadow = true;
+        group.add(body);
+
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xffccaa, roughness: 0.8 })
+        );
+        head.position.y = 1.85;
+        head.castShadow = true;
+        group.add(head);
+
+        return group;
+    }
+
+    function spawnSurvivor() {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 20 + Math.random() * 30;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const mesh = createSurvivorMesh();
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+
+        state.survivors.push({
+            mesh,
+            pos: new THREE.Vector3(x, 0, z),
+            hp: 60,
+            maxHp: 60,
+            speed: 3.5,
+            rescued: false,
+            followPlayer: false,
+            wanderAngle: Math.random() * Math.PI * 2
+        });
+    }
+
+    // ===== PICKUPS =====
+    function createPickupMesh(type) {
+        let color = 0x44ff44;
+        let geo;
+        if (type === 'medkit') { color = 0x44ff44; geo = new THREE.BoxGeometry(0.5, 0.5, 0.5); }
+        else if (type === 'wood') { color = 0xaa6633; geo = new THREE.BoxGeometry(0.7, 0.2, 0.4); }
+        else if (type.startsWith('ammo')) { color = 0xffaa00; geo = new THREE.BoxGeometry(0.4, 0.4, 0.4); }
+        else if (type.startsWith('weapon')) { color = 0xff44ff; geo = new THREE.BoxGeometry(0.6, 0.3, 0.9); }
+
+        const mat = new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: 0.5,
+            roughness: 0.4
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 0.6;
+        mesh.castShadow = true;
+
+        const light = new THREE.PointLight(color, 0.8, 4);
+        light.position.y = 0.6;
+        mesh.add(light);
+
+        return mesh;
+    }
+
+    function spawnPickup() {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 10 + Math.random() * 55;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        // Не спавним внутри домов (там уже есть лут)
+        for (const h of state.houses) {
+            if (h.isInside(x, z)) return;
+        }
+
+        const types = ['medkit', 'ammo_pistol', 'ammo_shotgun', 'ammo_rifle', 'wood', 'weapon_pistol', 'weapon_shotgun', 'weapon_rifle'];
+        let type = types[Math.floor(Math.random() * types.length)];
+        if (type.startsWith('weapon') && Math.random() > 0.25) type = 'medkit';
+
+        const mesh = createPickupMesh(type);
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+
+        state.pickups.push({
+            mesh,
+            pos: new THREE.Vector3(x, 0, z),
+            type,
+            bobPhase: Math.random() * Math.PI * 2,
+            insideHouse: false
+        });
+    }
+
+    // ===== BASE =====
+    function buildBase() {
+        const p = state.player;
+        if (p.wood < 3) {
+            addFloatingText('Нужно 3 доски!', 0xff6666);
+            return;
+        }
+        if (p.baseBuilt >= 3) {
+            addFloatingText('Максимум баз!', 0xffaa00);
+            return;
+        }
+
+        p.wood -= 3;
+        p.baseBuilt++;
+
+        const x = p.pos.x;
+        const z = p.pos.z;
+
+        const group = new THREE.Group();
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.9 });
+
+        const wallH = 3;
+        const wallT = 0.3;
+        const baseR = 4;
+
+        const wall1 = new THREE.Mesh(new THREE.BoxGeometry(baseR * 2, wallH, wallT), wallMat);
+        wall1.position.set(0, wallH/2, -baseR);
+        wall1.castShadow = true;
+        group.add(wall1);
+
+        const wall2 = new THREE.Mesh(new THREE.BoxGeometry(baseR * 2, wallH, wallT), wallMat);
+        wall2.position.set(0, wallH/2, baseR);
+        wall2.castShadow = true;
+        group.add(wall2);
+
+        const wall3 = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, baseR * 2), wallMat);
+        wall3.position.set(-baseR, wallH/2, 0);
+        wall3.castShadow = true;
+        group.add(wall3);
+
+        const wall4 = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, baseR * 2), wallMat);
+        wall4.position.set(baseR, wallH/2, 0);
+        wall4.castShadow = true;
+        group.add(wall4);
+
+        const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(baseR * 1.5, 2, 4),
+            new THREE.MeshStandardMaterial({ color: 0x6a5a2a, roughness: 0.8 })
+        );
+        roof.position.y = wallH + 1;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        group.add(roof);
+
+        const light = new THREE.PointLight(0xffaa44, 1.2, 12);
+        light.position.y = 2;
+        group.add(light);
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+
+        state.bases.push({
+            mesh: group,
+            pos: new THREE.Vector3(x, 0, z),
+            radius: baseR
+        });
+
+        addFloatingText('База построена!', 0x88ff88);
+        updateHUD();
+    }
+
+    // ===== FLOATING TEXT =====
+    function addFloatingText(text, color) {
+        const p = state.player;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+        ctx.font = 'bold 32px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 32);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.position.set(p.pos.x, 2.5, p.pos.z);
+        sprite.scale.set(3, 0.75, 1);
+        scene.add(sprite);
+
+        state.particles.push({
+            sprite,
+            life: 1.5,
+            maxLife: 1.5,
+            type: 'text'
+        });
+    }
+
+    // ===== HIT MARKER =====
+    let hitMarkerTimeout = null;
+    function showHitMarker() {
+        const hm = document.getElementById('hitMarker');
+        hm.style.opacity = '1';
+        if (hitMarkerTimeout) clearTimeout(hitMarkerTimeout);
+        hitMarkerTimeout = setTimeout(() => { hm.style.opacity = '0'; }, 100);
+    }
+
+    // ===== SHOOTING =====
+    function shoot() {
+        const now = performance.now();
+        const p = state.player;
+        const weapon = state.weapons[p.weapon];
+
+        if (now - state.lastShot < weapon.cooldown) return;
+        if (p.weapon !== 'fists' && p.ammo <= 0) {
+            p.weapon = 'fists';
+            p.ammo = Infinity;
+            updateHUD();
+            return;
+        }
+        state.lastShot = now;
+
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const origin = new THREE.Vector3(p.pos.x, 1.6, p.pos.z);
+
+        if (p.weapon === 'fists') {
+            for (let i = state.zombies.length - 1; i >= 0; i--) {
+                const z = state.zombies[i];
+                const d = Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z);
+                if (d < 2.8) {
+                    const toZ = new THREE.Vector3(z.pos.x - p.pos.x, 0, z.pos.z - p.pos.z).normalize();
+                    const flatDir = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+                    if (toZ.dot(flatDir) > 0.5) {
+                        damageZombie(z, weapon.damage);
+                        showHitMarker();
+                        break;
+                    }
+                }
+            }
+            for (let i = state.marauders.length - 1; i >= 0; i--) {
+                const m = state.marauders[i];
+                const d = Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z);
+                if (d < 2.8) {
+                    const toM = new THREE.Vector3(m.pos.x - p.pos.x, 0, m.pos.z - p.pos.z).normalize();
+                    const flatDir = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+                    if (toM.dot(flatDir) > 0.5) {
+                        damageMarauder(m, weapon.damage);
+                        showHitMarker();
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+
+        const pellets = weapon.pellets || 1;
+        const spread = weapon.spread || 0.02;
+
+        for (let i = 0; i < pellets; i++) {
+            const pelletDir = dir.clone();
+            pelletDir.x += (Math.random() - 0.5) * spread * 2;
+            pelletDir.y += (Math.random() - 0.5) * spread * 2;
+            pelletDir.z += (Math.random() - 0.5) * spread * 2;
+            pelletDir.normalize();
+
+            createBulletVisual(origin, pelletDir, weapon.color, weapon.range);
+
+            let hitSomething = false;
+            let bestDist = weapon.range;
+
+            for (const z of state.zombies) {
+                const toZ = new THREE.Vector3(z.pos.x - origin.x, 1.0 - origin.y, z.pos.z - origin.z);
+                const dist = toZ.length();
+                if (dist > bestDist) continue;
+                const proj = toZ.dot(pelletDir);
+                if (proj < 0) continue;
+                const closest = pelletDir.clone().multiplyScalar(proj);
+                const diff = toZ.clone().sub(closest);
+                if (diff.length() < 0.7) { bestDist = dist; hitSomething = true; }
+            }
+            for (const m of state.marauders) {
+                const toM = new THREE.Vector3(m.pos.x - origin.x, 1.0 - origin.y, m.pos.z - origin.z);
+                const dist = toM.length();
+                if (dist > bestDist) continue;
+                const proj = toM.dot(pelletDir);
+                if (proj < 0) continue;
+                const closest = pelletDir.clone().multiplyScalar(proj);
+                const diff = toM.clone().sub(closest);
+                if (diff.length() < 0.8) { bestDist = dist; hitSomething = true; }
+            }
+
+            if (hitSomething) {
+                showHitMarker();
+                for (let j = state.zombies.length - 1; j >= 0; j--) {
+                    const z = state.zombies[j];
+                    const toZ = new THREE.Vector3(z.pos.x - origin.x, 1.0 - origin.y, z.pos.z - origin.z);
+                    if (toZ.length() > bestDist + 0.5) continue;
+                    const proj = toZ.dot(pelletDir);
+                    if (proj < 0) continue;
+                    const closest = pelletDir.clone().multiplyScalar(proj);
+                    const diff = toZ.clone().sub(closest);
+                    if (diff.length() < 0.7) { damageZombie(z, weapon.damage); break; }
+                }
+                for (let j = state.marauders.length - 1; j >= 0; j--) {
+                    const m = state.marauders[j];
+                    const toM = new THREE.Vector3(m.pos.x - origin.x, 1.0 - origin.y, m.pos.z - origin.z);
+                    if (toM.length() > bestDist + 0.5) continue;
+                    const proj = toM.dot(pelletDir);
+                    if (proj < 0) continue;
+                    const closest = pelletDir.clone().multiplyScalar(proj);
+                    const diff = toM.clone().sub(closest);
+                    if (diff.length() < 0.8) { damageMarauder(m, weapon.damage); break; }
+                }
+            }
+        }
+
+        if (p.weapon !== 'fists') {
+            p.ammo--;
+            updateHUD();
+        }
+    }
+
+    function createBulletVisual(origin, dir, color, range) {
+        const geo = new THREE.CylinderGeometry(0.03, 0.03, 0.5, 4);
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(origin);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        scene.add(mesh);
+
+        state.bullets.push({
+            mesh,
+            dir: dir.clone(),
+            origin: origin.clone(),
+            traveled: 0,
+            range,
+            speed: 80,
+            color
+        });
+    }
+
+    function damageZombie(z, dmg) {
+        z.hp -= dmg;
+        if (z.hp <= 0) {
+            scene.remove(z.mesh);
+            const idx = state.zombies.indexOf(z);
+            if (idx >= 0) state.zombies.splice(idx, 1);
+            state.player.kills++;
+            addFloatingText('+1', 0xff4444);
+            if (Math.random() < 0.3) {
+                const type = Math.random() < 0.5 ? 'medkit' : 'ammo_pistol';
+                const mesh = createPickupMesh(type);
+                mesh.position.copy(z.pos);
+                scene.add(mesh);
+                state.pickups.push({ mesh, pos: z.pos.clone(), type, bobPhase: Math.random() * Math.PI * 2, insideHouse: false });
+            }
+            updateHUD();
+        }
+    }
+
+    function damageMarauder(m, dmg) {
+        m.hp -= dmg;
+        if (m.hp <= 0) {
+            scene.remove(m.mesh);
+            const idx = state.marauders.indexOf(m);
+            if (idx >= 0) state.marauders.splice(idx, 1);
+            state.player.kills++;
+            addFloatingText('Мародёр убит!', 0xff4444);
+
+            const weaponType = ['weapon_pistol', 'weapon_shotgun', 'weapon_rifle'][Math.floor(Math.random()*3)];
+            const wMesh = createPickupMesh(weaponType);
+            wMesh.position.copy(m.pos);
+            scene.add(wMesh);
+            state.pickups.push({ mesh: wMesh, pos: m.pos.clone(), type: weaponType, bobPhase: 0, insideHouse: false });
+
+            const aMesh = createPickupMesh('ammo_pistol');
+            aMesh.position.copy(m.pos).add(new THREE.Vector3(1, 0, 0));
+            scene.add(aMesh);
+            state.pickups.push({ mesh: aMesh, pos: m.pos.clone().add(new THREE.Vector3(1, 0, 0)), type: 'ammo_pistol', bobPhase: 0, insideHouse: false });
+
+            updateHUD();
+        }
+    }
+
+    // ===== INTERACTION =====
+    function tryPickup() {
+        const p = state.player;
+        for (let i = state.pickups.length - 1; i >= 0; i--) {
+            const item = state.pickups[i];
+            const d = Math.hypot(item.pos.x - p.pos.x, item.pos.z - p.pos.z);
+            if (d < 2.5) {
+                if (item.type === 'medkit') { p.medkits++; addFloatingText('+1 аптечка', 0x44ff44); }
+                else if (item.type === 'wood') { p.wood++; addFloatingText('+1 доска', 0xaa6633); }
+                else if (item.type === 'ammo_pistol') {
+                    if (p.weapon === 'pistol') p.ammo = Math.min(p.ammo + 12, 999);
+                    else { p.weapon = 'pistol'; p.ammo = 12; }
+                    addFloatingText('+12 патронов', 0xffaa00);
+                } else if (item.type === 'ammo_shotgun') {
+                    if (p.weapon === 'shotgun') p.ammo = Math.min(p.ammo + 6, 999);
+                    else { p.weapon = 'shotgun'; p.ammo = 6; }
+                    addFloatingText('+6 патронов', 0xffaa00);
+                } else if (item.type === 'ammo_rifle') {
+                    if (p.weapon === 'rifle') p.ammo = Math.min(p.ammo + 10, 999);
+                    else { p.weapon = 'rifle'; p.ammo = 10; }
+                    addFloatingText('+10 патронов', 0xffaa00);
+                } else if (item.type === 'weapon_pistol') {
+                    p.weapon = 'pistol'; p.ammo = 24;
+                    addFloatingText('Пистолет!', 0xffff44);
+                } else if (item.type === 'weapon_shotgun') {
+                    p.weapon = 'shotgun'; p.ammo = 12;
+                    addFloatingText('Дробовик!', 0xff8844);
+                } else if (item.type === 'weapon_rifle') {
+                    p.weapon = 'rifle'; p.ammo = 20;
+                    addFloatingText('Винтовка!', 0x44aaff);
+                }
+                scene.remove(item.mesh);
+                state.pickups.splice(i, 1);
+                updateHUD();
+            }
+        }
+        for (let i = state.survivors.length - 1; i >= 0; i--) {
+            const s = state.survivors[i];
+            if (!s.rescued) {
+                const d = Math.hypot(s.pos.x - p.pos.x, s.pos.z - p.pos.z);
+                if (d < 3.0) {
+                    s.rescued = true;
+                    s.followPlayer = true;
+                    addFloatingText('Выживший спасён!', 0x44aaff);
+                    updateHUD();
+                }
+            }
+        }
+    }
+
+    function heal() {
+        const p = state.player;
+        if (p.medkits > 0 && p.hp < p.maxHp) {
+            p.medkits--;
+            p.hp = Math.min(p.hp + 40, p.maxHp);
+            addFloatingText('+40 HP', 0x44ff44);
+            updateHUD();
+        } else if (p.medkits === 0) {
+            addFloatingText('Нет аптечек!', 0xff6666);
+        }
+    }
+
+    // ===== ПРОВЕРКА БЕЗОПАСНОЙ ЗОНЫ =====
+    function isPlayerInSafeZone(px, pz) {
+        for (const h of state.houses) {
+            if (h.isSafe(px, pz)) return true;
+        }
+        return false;
+    }
+
+    // ===== КОЛЛИЗИИ ИГРОКА СО СТЕНАМИ =====
+    function resolvePlayerCollision(newX, newZ, oldX, oldZ) {
+        let rx = newX, rz = newZ;
+        for (const h of state.houses) {
+            if (h.blocksPlayer(rx, rz, oldX, oldZ)) {
+                // Пробуем только X
+                if (!h.blocksPlayer(newX, oldZ, oldX, oldZ)) {
+                    rx = newX; rz = oldZ;
+                } else if (!h.blocksPlayer(oldX, newZ, oldX, oldZ)) {
+                    rx = oldX; rz = newZ;
+                } else {
+                    rx = oldX; rz = oldZ;
+                }
+            }
+        }
+        return { x: rx, z: rz };
+    }
+
+    // ===== UPDATE =====
+    function update(dt) {
+        if (state.gameOver) return;
+        const p = state.player;
+
+        state.time += dt;
+        state.zombieSpawnTimer += dt;
+        state.pickupSpawnTimer += dt;
+        state.marauderSpawnTimer += dt;
+        state.survivorSpawnTimer += dt;
+
+        if (state.time > state.wave * 30) {
+            state.wave++;
+            addFloatingText('ВОЛНА ' + state.wave, 0xff6666);
+            updateHUD();
+        }
+
+        const maxZombies = 15 + state.wave * 4;
+        if (state.zombies.length < maxZombies && state.zombieSpawnTimer > 1.8) {
+            state.zombieSpawnTimer = 0;
+            spawnZombie();
+        }
+        if (state.pickups.length < 12 && state.pickupSpawnTimer > 4.0) {
+            state.pickupSpawnTimer = 0;
+            spawnPickup();
+        }
+        if (state.marauders.length < 2 + Math.floor(state.wave / 2) && state.marauderSpawnTimer > 12) {
+            state.marauderSpawnTimer = 0;
+            spawnMarauder();
+        }
+        if (state.survivors.filter(s => !s.rescued).length < 3 && state.survivorSpawnTimer > 15) {
+            state.survivorSpawnTimer = 0;
+            spawnSurvivor();
+        }
+
+        // ===== ДВИЖЕНИЕ ИГРОКА С КОЛЛИЗИЯМИ =====
+        const forward = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+        const right = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+        const moveDir = new THREE.Vector3();
+        if (state.keys['KeyW'] || state.keys['ArrowUp']) moveDir.add(forward);
+        if (state.keys['KeyS'] || state.keys['ArrowDown']) moveDir.sub(forward);
+        if (state.keys['KeyD'] || state.keys['ArrowRight']) moveDir.add(right);
+        if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveDir.sub(right);
+
+        const running = state.keys['ShiftLeft'] || state.keys['ShiftRight'];
+        const speed = running ? p.runSpeed : p.speed;
+
+        if (moveDir.length() > 0) {
+            moveDir.normalize();
+            let nx = p.pos.x + moveDir.x * speed * dt;
+            let nz = p.pos.z + moveDir.z * speed * dt;
+            nx = Math.max(-WORLD_SIZE + 2, Math.min(WORLD_SIZE - 2, nx));
+            nz = Math.max(-WORLD_SIZE + 2, Math.min(WORLD_SIZE - 2, nz));
+            const resolved = resolvePlayerCollision(nx, nz, p.pos.x, p.pos.z);
+            p.pos.x = resolved.x;
+            p.pos.z = resolved.z;
+        }
+
+        // Camera
+        camera.position.set(p.pos.x, 1.6, p.pos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = p.yaw;
+        camera.rotation.x = p.pitch;
+
+        flashlight.position.set(p.pos.x, 1.8, p.pos.z);
+        flashlight.target.position.set(
+            p.pos.x - Math.sin(p.yaw) * 10,
+            1.5,
+            p.pos.z - Math.cos(p.yaw) * 10
+        );
+
+        // ===== ПРОВЕРКА БЕЗОПАСНОЙ ЗОНЫ =====
+        const inSafe = isPlayerInSafeZone(p.pos.x, p.pos.z);
+        const hintEl = document.getElementById('safeZoneHint');
+        if (inSafe) hintEl.classList.add('show');
+        else hintEl.classList.remove('show');
+
+        // Инфекция (только если НЕ в безопасной зоне)
+        let nearZombie = false;
+        for (const z of state.zombies) {
+            if (z.pos.distanceTo(p.pos) < 8) { nearZombie = true; break; }
+        }
+        if (nearZombie && !inSafe) {
+            p.infection = Math.min(100, p.infection + 0.08 * dt * 60);
+        }
+        if (p.infection >= 100) p.hp = 0;
+
+        if (p.hp > 0 && p.hp < p.maxHp && p.infection < 50) {
+            p.hp = Math.min(p.maxHp, p.hp + 0.15 * dt * 60);
+        }
+        if (p.invuln > 0) p.invuln -= dt * 60;
+
+        if (state.mouse.down) shoot();
+
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+            const b = state.bullets[i];
+            b.traveled += b.speed * dt;
+            b.mesh.position.copy(b.origin).add(b.dir.clone().multiplyScalar(b.traveled));
+            if (b.traveled > b.range) {
+                scene.remove(b.mesh);
+                state.bullets.splice(i, 1);
+            }
+        }
+
+        // ===== ЗОМБИ AI С УЧЁТОМ ДОМОВ =====
+        for (let i = state.zombies.length - 1; i >= 0; i--) {
+            const z = state.zombies[i];
+            const d = z.pos.distanceTo(p.pos);
+            const playerInSafe = inSafe;
+
+            // Если игрок в безопасной зоне — зомби не приближаются к дому,
+            // но могут бродить вокруг дома
+            if (d < 35) {
+                const dir = new THREE.Vector3().subVectors(p.pos, z.pos).normalize();
+                let newX = z.pos.x + dir.x * z.speed * dt;
+                let newZ = z.pos.z + dir.z * z.speed * dt;
+
+                // Проверка: не блокирует ли дом зомби
+                let blocked = false;
+                for (const h of state.houses) {
+                    if (h.blocksZombie(newX, newZ)) {
+                        blocked = true;
+                        break;
+                    }
+                }
+
+                if (!blocked) {
+                    z.pos.x = newX;
+                    z.pos.z = newZ;
+                } else {
+                    // Попробуем скользить вдоль стены
+                    let slidX = z.pos.x + dir.x * z.speed * dt;
+                    let slidZ = z.pos.z;
+                    let blockedX = false;
+                    for (const h of state.houses) {
+                        if (h.blocksZombie(slidX, slidZ)) { blockedX = true; break; }
+                    }
+                    if (!blockedX) {
+                        z.pos.x = slidX;
+                    } else {
+                        let slidZ2 = z.pos.z + dir.z * z.speed * dt;
+                        let blockedZ = false;
+                        for (const h of state.houses) {
+                            if (h.blocksZombie(z.pos.x, slidZ2)) { blockedZ = true; break; }
+                        }
+                        if (!blockedZ) z.pos.z = slidZ2;
+                    }
+                }
+
+                z.mesh.position.set(z.pos.x, 0, z.pos.z);
+                z.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                z.bobPhase += dt * 6;
+                z.mesh.position.y = Math.abs(Math.sin(z.bobPhase)) * 0.1;
+
+                // Атака — только если игрок НЕ в безопасной зоне
+                if (d < 1.8 && z.attackCooldown <= 0 && !playerInSafe) {
+                    // Дополнительная проверка: зомби не может атаковать через стену
+                    let canAttack = true;
+                    for (const h of state.houses) {
+                        if (h.isSafe(p.pos.x, p.pos.z)) { canAttack = false; break; }
+                    }
+                    if (canAttack) {
+                        if (p.invuln <= 0) {
+                            p.hp -= z.damage;
+                            p.invuln = 0.3;
+                            addFloatingText('-' + Math.round(z.damage), 0xff4444);
+                            if (p.hp <= 0) {
+                                p.hp = 0;
+                                state.gameOver = true;
+                                document.getElementById('gameOverScreen').style.display = 'flex';
+                            }
+                        }
+                        z.attackCooldown = 1.0;
+                    }
+                }
+            }
+            if (z.attackCooldown > 0) z.attackCooldown -= dt;
+
+            // Separation (только если оба зомби не в домах — упрощённо)
+            for (let j = i - 1; j >= 0; j--) {
+                const z2 = state.zombies[j];
+                const d2 = z.pos.distanceTo(z2.pos);
+                if (d2 < 1.4 && d2 > 0.01) {
+                    const push = new THREE.Vector3().subVectors(z.pos, z2.pos).normalize().multiplyScalar(0.02);
+                    // Не выталкиваем в стены
+                    let testX = z.pos.x + push.x;
+                    let testZ = z.pos.z + push.z;
+                    let blocked = false;
+                    for (const h of state.houses) {
+                        if (h.blocksZombie(testX, testZ)) { blocked = true; break; }
+                    }
+                    if (!blocked) { z.pos.x = testX; z.pos.z = testZ; }
+                }
+            }
+        }
+
+        // ===== MARAUDERS AI =====
+        for (let i = state.marauders.length - 1; i >= 0; i--) {
+            const m = state.marauders[i];
+
+            let target = null;
+            let minDist = 25;
+            for (const s of state.survivors) {
+                if (!s.rescued) {
+                    const d = m.pos.distanceTo(s.pos);
+                    if (d < minDist) { minDist = d; target = s; }
+                }
+            }
+
+            if (target) {
+                const dir = new THREE.Vector3().subVectors(target.pos, m.pos).normalize();
+                m.pos.x += dir.x * m.speed * dt;
+                m.pos.z += dir.z * m.speed * dt;
+                m.mesh.position.set(m.pos.x, 0, m.pos.z);
+                m.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                if (minDist < 1.8 && m.attackCooldown <= 0) {
+                    target.hp -= m.damage;
+                    addFloatingText('Выживший ранен!', 0xff6666);
+                    if (target.hp <= 0) {
+                        scene.remove(target.mesh);
+                        const idx = state.survivors.indexOf(target);
+                        if (idx >= 0) state.survivors.splice(idx, 1);
+                        addFloatingText('Выживший погиб!', 0xff4444);
+                    }
+                    m.attackCooldown = 1.2;
+                }
+            } else {
+                const d = m.pos.distanceTo(p.pos);
+                if (d < 30) {
+                    const dir = new THREE.Vector3().subVectors(p.pos, m.pos).normalize();
+                    m.pos.x += dir.x * m.speed * dt;
+                    m.pos.z += dir.z * m.speed * dt;
+                    m.mesh.position.set(m.pos.x, 0, m.pos.z);
+                    m.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                    m.shootCooldown -= dt;
+                    if (m.shootCooldown <= 0 && d < 20) {
+                        m.shootCooldown = 1.5 + Math.random();
+                        // Мародёры тоже не стреляют в безопасной зоне? 
+                        // Пусть стреляют, но урон снижен
+                        if (Math.random() < 0.4 && p.invuln <= 0 && !inSafe) {
+                            p.hp -= m.damage * 0.7;
+                            p.invuln = 0.2;
+                            addFloatingText('-' + Math.round(m.damage * 0.7), 0xff4444);
+                            if (p.hp <= 0) {
+                                p.hp = 0;
+                                state.gameOver = true;
+                                document.getElementById('gameOverScreen').style.display = 'flex';
+                            }
+                        }
+                    }
+
+                    if (d < 2.0 && m.attackCooldown <= 0 && !inSafe) {
+                        if (p.invuln <= 0) {
+                            p.hp -= m.damage;
+                            p.invuln = 0.3;
+                            addFloatingText('-' + Math.round(m.damage), 0xff4444);
+                            if (p.hp <= 0) {
+                                p.hp = 0;
+                                state.gameOver = true;
+                                document.getElementById('gameOverScreen').style.display = 'flex';
+                            }
+                        }
+                        m.attackCooldown = 1.0;
+                    }
+                }
+            }
+            if (m.attackCooldown > 0) m.attackCooldown -= dt;
+        }
+
+        // Survivors AI
+        for (const s of state.survivors) {
+            if (s.followPlayer) {
+                const d = s.pos.distanceTo(p.pos);
+                if (d > 3) {
+                    const dir = new THREE.Vector3().subVectors(p.pos, s.pos).normalize();
+                    s.pos.x += dir.x * s.speed * dt;
+                    s.pos.z += dir.z * s.speed * dt;
+                    s.mesh.position.set(s.pos.x, 0, s.pos.z);
+                    s.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+                }
+            } else {
+                s.wanderAngle += (Math.random() - 0.5) * 0.1;
+                s.pos.x += Math.cos(s.wanderAngle) * 1.5 * dt;
+                s.pos.z += Math.sin(s.wanderAngle) * 1.5 * dt;
+                s.pos.x = Math.max(-WORLD_SIZE + 2, Math.min(WORLD_SIZE - 2, s.pos.x));
+                s.pos.z = Math.max(-WORLD_SIZE + 2, Math.min(WORLD_SIZE - 2, s.pos.z));
+                s.mesh.position.set(s.pos.x, 0, s.pos.z);
+                s.mesh.rotation.y = s.wanderAngle;
+            }
+        }
+
+        // Pickups bob
+        for (const item of state.pickups) {
+            item.bobPhase += dt * 3;
+            item.mesh.position.y = 0.6 + Math.sin(item.bobPhase) * 0.15;
+            item.mesh.rotation.y += dt * 2;
+        }
+
+        // Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            const pt = state.particles[i];
+            pt.life -= dt;
+            if (pt.type === 'text') {
+                pt.sprite.position.y += dt * 0.8;
+                pt.sprite.material.opacity = pt.life / pt.maxLife;
+            }
+            if (pt.life <= 0) {
+                if (pt.sprite) {
+                    scene.remove(pt.sprite);
+                    if (pt.sprite.material.map) pt.sprite.material.map.dispose();
+                    pt.sprite.material.dispose();
+                }
+                state.particles.splice(i, 1);
+            }
+        }
+
+        if (p.baseBuilt >= 3 && state.survivors.filter(s => s.rescued).length >= 3 && !state.win) {
+            state.win = true;
+        }
+
+        updateHUD();
+    }
+
+    // ===== HUD =====
+    function updateHUD() {
+        const p = state.player;
+        const w = state.weapons[p.weapon];
+        document.getElementById('hp').textContent = Math.round(p.hp) + '/' + p.maxHp;
+        document.getElementById('weapon').textContent = w.name;
+        document.getElementById('ammo').textContent = p.ammo === Infinity ? '∞' : p.ammo;
+        document.getElementById('zombies').textContent = state.zombies.length;
+        document.getElementById('base').textContent = p.baseBuilt + '/3';
+        document.getElementById('survivors').textContent = state.survivors.filter(s => s.rescued).length;
+        document.getElementById('kills').textContent = p.kills;
+        document.getElementById('infection').textContent = Math.round(p.infection) + '%';
+        document.getElementById('wave').textContent = state.wave;
+
+        const infEl = document.getElementById('infection');
+        if (p.infection > 70) infEl.className = 'danger';
+        else if (p.infection > 30) infEl.className = 'info';
+        else infEl.className = '';
+
+        const hpEl = document.getElementById('hp');
+        if (p.hp < 30) hpEl.className = 'danger';
+        else if (p.hp < 60) hpEl.className = 'info';
+        else hpEl.className = '';
+    }
+
+    // ===== CONTROLS =====
+    let pointerLocked = false;
+
+    renderer.domElement.addEventListener('click', () => {
+        if (!pointerLocked && !state.gameOver) {
+            renderer.domElement.requestPointerLock();
+        }
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+        pointerLocked = document.pointerLockElement === renderer.domElement;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (pointerLocked) {
+            const sensitivity = 0.002;
+            state.player.yaw -= e.movementX * sensitivity;
+            state.player.pitch -= e.movementY * sensitivity;
+            state.player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, state.player.pitch));
+        }
+    });
+
+    document.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && pointerLocked) {
+            state.mouse.down = true;
+            shoot();
+        }
+    });
+
+    document.addEventListener('mouseup', (e) => {
+        if (e.button === 0) state.mouse.down = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+        state.keys[e.code] = true;
+
+        if (e.code === 'KeyE') tryPickup();
+        if (e.code === 'KeyF') buildBase();
+        if (e.code === 'KeyR') heal();
+
+        if (e.code === 'Digit1') { state.player.weapon = 'fists'; state.player.ammo = Infinity; updateHUD(); }
+        if (e.code === 'Digit2') {
+            const p = state.player;
+            if (p.weapon === 'pistol' || p.ammo > 0) {
+                p.weapon = 'pistol'; if (p.ammo === Infinity) p.ammo = 24; updateHUD();
+            }
+        }
+        if (e.code === 'Digit3') {
+            const p = state.player;
+            if (p.weapon === 'shotgun' || p.ammo > 0) {
+                p.weapon = 'shotgun'; if (p.ammo === Infinity) p.ammo = 12; updateHUD();
+            }
+        }
+        if (e.code === 'Digit4') {
+            const p = state.player;
+            if (p.weapon === 'rifle' || p.ammo > 0) {
+                p.weapon = 'rifle'; if (p.ammo === Infinity) p.ammo = 20; updateHUD();
+            }
+        }
+
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+            e.preventDefault();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ===== RESET =====
+    window.resetGame = function() {
+        for (const z of state.zombies) scene.remove(z.mesh);
+        for (const m of state.marauders) scene.remove(m.mesh);
+        for (const s of state.survivors) scene.remove(s.mesh);
+        for (const item of state.pickups) scene.remove(item.mesh);
+        for (const b of state.bullets) scene.remove(b.mesh);
+        for (const base of state.bases) scene.remove(base.mesh);
+        for (const h of state.houses) scene.remove(h.group);
+        for (const pt of state.particles) {
+            if (pt.sprite) {
+                scene.remove(pt.sprite);
+                if (pt.sprite.material.map) pt.sprite.material.map.dispose();
+                pt.sprite.material.dispose();
+            }
+        }
+
+        state.player = {
+            pos: new THREE.Vector3(0, 0, 0),
+            yaw: 0, pitch: 0,
+            hp: 100, maxHp: 100,
+            speed: 5, runSpeed: 8,
+            weapon: 'fists', ammo: Infinity,
+            medkits: 1, wood: 0, kills: 0,
+            baseBuilt: 0, infection: 0, invuln: 0,
+            velocity: new THREE.Vector3()
+        };
+        state.zombies = [];
+        state.survivors = [];
+        state.marauders = [];
+        state.bullets = [];
+        state.pickups = [];
+        state.bases = [];
+        state.houses = [];
+        state.particles = [];
+        state.keys = {};
+        state.mouse = { dx: 0, dy: 0, down: false };
+        state.lastShot = 0;
+        state.zombieSpawnTimer = 0;
+        state.pickupSpawnTimer = 0;
+        state.marauderSpawnTimer = 0;
+        state.survivorSpawnTimer = 0;
+        state.time = 0;
+        state.gameOver = false;
+        state.win = false;
+        state.wave = 1;
+
+        createHouses();
+        for (let i = 0; i < 8; i++) spawnZombie();
+        for (let i = 0; i < 4; i++) spawnPickup();
+        for (let i = 0; i < 2; i++) spawnSurvivor();
+        for (let i = 0; i < 2; i++) spawnMarauder();
+
+        document.getElementById('gameOverScreen').style.display = 'none';
+        updateHUD();
+    };
+
+    // ===== INIT =====
+    buildWorld();
+    for (let i = 0; i < 8; i++) spawnZombie();
+    for (let i = 0; i < 4; i++) spawnPickup();
+    for (let i = 0; i < 2; i++) spawnSurvivor();
+    for (let i = 0; i < 2; i++) spawnMarauder();
+    updateHUD();
+
+    let winShown = false;
+
+    // ===== GAME LOOP =====
+    let lastTime = performance.now();
+    function gameLoop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        update(dt);
+
+        if (state.win && !winShown) {
+            winShown = true;
+            const div = document.createElement('div');
+            div.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;color:#8f8;text-shadow:0 0 30px #0f0;z-index:50;text-align:center;font-family:monospace;font-weight:bold;pointer-events:none;';
+            div.textContent = 'ГОРОД СПАСЁН!';
+            document.body.appendChild(div);
+        }
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(gameLoop);
+    }
+
+    requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Персонажи — Minecraft Fan Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data/characters.js" defer></script>
+    <script src="scripts/characters.js" defer></script>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">MINECRAFT<span> FAN</span></div>
+        <nav>
+            <a href="index.html">Главная</a>
+            <a href="characters.html" class="active">Персонажи</a>
+            <a href="quizze.html">Квиз</a>
+        </nav>
+    </header>
+
+    <main class="characters-page">
+        <section class="characters-intro">
+            <p class="subtitle">Энциклопедия Minecraft</p>
+            <h1>Персонажи и мобы</h1>
+            <p>
+                Познакомься с обитателями кубического мира.
+                Узнай, кто из них дружелюбен, а кого стоит опасаться.
+            </p>
+        </section>
+
+        <section class="characters-catalog">
+            <div class="character-controls">
+                <label for="character-search">Поиск персонажа</label>
+                <input
+                    type="search"
+                    id="character-search"
+                    placeholder="Например, крипер..."
+                >
+
+                <div class="character-filters" aria-label="Категории">
+                    <button type="button" data-filter="all"
+                            class="selected" aria-pressed="true">
+                        Все
+                    </button>
+                    <button type="button" data-filter="peaceful"
+                            aria-pressed="false">
+                        Мирные
+                    </button>
+                    <button type="button" data-filter="hostile"
+                            aria-pressed="false">
+                        Враждебные
+                    </button>
+                    <button type="button" data-filter="neutral"
+                            aria-pressed="false">
+                        Нейтральные
+                    </button>
+                </div>
+            </div>
+
+            <p id="character-count" aria-live="polite"></p>
+            <div id="character-grid" class="character-grid"></div>
+            <p id="character-empty" hidden>
+                Никого не найдено. Попробуй другой запрос или категорию.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <h2>MINECRAFT FAN PORTAL</h2>
+        <p>Фанатский портал по вселенной Minecraft</p>
+        <p class="copyright">© 2026 Неофициальный фан-сайт.</p>
+    </footer>
+
+</body>
+</html>

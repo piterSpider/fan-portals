@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Квизы — ROOMS</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ШАПКА -->
+    <header class="header">
+
+        <div class="logo">ROOMS</div>
+
+        <nav class="navigation">
+            <a href="index.html">Главная</a>
+            <a href="characters.html">Персонажи</a>
+            <a href="quizze.html" class="active">Квиз</a>
+        </nav>
+
+    </header>
+
+
+    <main class="quiz-page">
+
+        <!-- ЗАГОЛОВОК -->
+        <section class="quiz-intro">
+
+            <p class="subtitle">TEST YOUR KNOWLEDGE</p>
+
+            <h1>ИСПЫТАНИЯ ROOMS</h1>
+
+            <p>
+                Проверь свои знания вселенной Rooms
+                и узнай, сможешь ли ты выжить
+                среди её обитателей.
+            </p>
+
+        </section>
+
+
+        <!-- ВЫБОР КВИЗА -->
+        <section class="quiz-selection" id="quiz-selection">
+
+            <h2>ВЫБЕРИ ИСПЫТАНИЕ</h2>
+
+            <div class="quiz-cards">
+
+                <article class="quiz-select-card">
+
+                    <div class="quiz-card-number">01</div>
+
+                    <div class="quiz-card-icon">📖</div>
+
+                    <h3>Знаток Rooms</h3>
+
+                    <p>
+                        Насколько хорошо ты знаешь
+                        игру, её вселенную и персонажей?
+                        Ответь на вопросы и проверь себя.
+                    </p>
+
+                    <div class="quiz-card-info">
+                        8 вопросов
+                    </div>
+
+                    <button
+                        class="btn quiz-start-button"
+                        onclick="startQuiz('knowledge')">
+                        Начать квиз
+                    </button>
+
+                </article>
+
+
+                <article class="quiz-select-card">
+
+                    <div class="quiz-card-number">02</div>
+
+                    <div class="quiz-card-icon">🚪</div>
+
+                    <h3>Выживешь ли ты?</h3>
+
+                    <p>
+                        Ты оказался внутри Rooms.
+                        Принимай решения, избегай опасностей
+                        и постарайся выжить.
+                    </p>
+
+                    <div class="quiz-card-info">
+                        8 ситуаций
+                    </div>
+
+                    <button
+                        class="btn quiz-start-button"
+                        onclick="startQuiz('survival')">
+                        Начать испытание
+                    </button>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ОБЛАСТЬ ПРОХОЖДЕНИЯ КВИЗА -->
+        <section class="quiz-game hidden" id="quiz-game">
+
+            <div class="quiz-game-header">
+
+                <button
+                    class="quiz-back-button"
+                    onclick="backToSelection()">
+                    ← К списку квизов
+                </button>
+
+                <span id="quiz-name">Квиз</span>
+
+            </div>
+
+
+            <!-- ПРОГРЕСС -->
+            <div class="quiz-progress-info">
+
+                <span id="question-counter">
+                    Вопрос 1 из 8
+                </span>
+
+                <span id="question-progress-percent">
+                    0%
+                </span>
+
+            </div>
+
+
+            <div class="quiz-progress-bar">
+
+                <div
+                    class="quiz-progress-fill"
+                    id="quiz-progress-fill">
+                </div>
+
+            </div>
+
+
+            <!-- ВОПРОС -->
+            <div class="quiz-question-card">
+
+                <p class="question-label">ВОПРОС</p>
+
+                <h2 id="question-text">
+                    Текст вопроса
+                </h2>
+
+                <div
+                    class="quiz-answers"
+                    id="quiz-answers">
+
+                    <!-- Ответы создаются через JavaScript -->
+
+                </div>
+
+                <p
+                    class="answer-feedback"
+                    id="answer-feedback">
+                </p>
+
+                <button
+                    class="btn quiz-next-button hidden"
+                    id="quiz-next-button"
+                    onclick="nextQuestion()">
+                    Следующий вопрос →
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- РЕЗУЛЬТАТ -->
+        <section class="quiz-result hidden" id="quiz-result">
+
+            <p class="subtitle">TEST COMPLETED</p>
+
+            <h2>ИСПЫТАНИЕ ЗАВЕРШЕНО</h2>
+
+            <div class="result-score" id="result-score">
+                0 / 8
+            </div>
+
+            <h3 id="result-title">
+                Результат
+            </h3>
+
+            <p id="result-description">
+                Описание результата
+            </p>
+
+            <button
+                class="btn"
+                onclick="restartQuiz()">
+                Пройти ещё раз
+            </button>
+
+            <button
+                class="quiz-back-button result-back-button"
+                onclick="backToSelection()">
+                К списку квизов
+            </button>
+
+        </section>
+
+    </main>
+
+
+    <!-- ПОДВАЛ -->
+    <footer class="footer">
+
+        <p>ROOMS FAN PORTAL © 2026</p>
+
+        <p>
+            Фанатский проект, посвящённый игре Roblox Rooms.
+        </p>
+
+    </footer>
+
+
+    <!-- ПОДКЛЮЧЕНИЕ ДАННЫХ -->
+    <script src="data/quizze.js"></script>
+
+    <!-- ПОДКЛЮЧЕНИЕ ЛОГИКИ -->
+    <script src="scripts/quizze.js"></script>
+
+</body>
+
+</html>

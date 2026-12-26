@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Квизы — Minecraft Fan Portal</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="data/characters.js" defer></script>
+    <script src="data/quizze.js" defer></script>
+    <script src="scripts/quizze.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">MINECRAFT<span> FAN</span></div>
+        <nav>
+            <a href="index.html">Главная</a>
+            <a href="characters.html">Персонажи</a>
+            <a href="quizze.html" class="active">Квиз</a>
+        </nav>
+    </header>
+
+    <main class="quiz-page">
+        <section class="characters-intro">
+            <p class="subtitle">Minecraft Fan Portal</p>
+            <h1>Квизы Minecraft</h1>
+            <p>Проверь свои знания и узнай, какой моб тебе ближе.</p>
+        </section>
+
+        <section id="quiz-menu" class="quiz-wrap">
+            <h2>Выбери квиз</h2>
+            <div id="quiz-list" class="quiz-list"></div>
+        </section>
+
+        <section id="quiz-game" class="quiz-wrap" hidden>
+            <button id="back-menu" class="quiz-btn secondary" type="button">
+                ← Все квизы
+            </button>
+
+            <h2 id="quiz-title"></h2>
+            <p id="quiz-progress" aria-live="polite"></p>
+            <div class="quiz-progress-track">
+                <div id="quiz-progress-bar"></div>
+            </div>
+
+            <div class="quiz-panel">
+                <h3 id="quiz-question" tabindex="-1"></h3>
+                <div id="quiz-answers" class="quiz-answers"></div>
+                <p id="quiz-feedback" aria-live="polite"></p>
+                <button id="quiz-next" class="quiz-btn" type="button" hidden>
+                    Далее →
+                </button>
+            </div>
+        </section>
+
+        <section id="quiz-result" class="quiz-wrap" hidden>
+            <h2>Результат</h2>
+            <div id="result-content" aria-live="polite"></div>
+            <div class="quiz-actions">
+                <button id="quiz-retry" class="quiz-btn" type="button">
+                    Пройти заново
+                </button>
+                <button id="result-menu" class="quiz-btn secondary" type="button">
+                    Все квизы
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <h2>MINECRAFT FAN PORTAL</h2>
+        <p>Фанатский портал по вселенной Minecraft</p>
+        <p class="copyright">Неофициальный фан-сайт.</p>
+    </footer>
+</body>
+</html>
